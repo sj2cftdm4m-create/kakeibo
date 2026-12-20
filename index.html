@@ -1,1 +1,1679 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#141416" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ZZZ家計簿" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23141416'/%3E%3Crect x='14' y='14' width='164' height='164' rx='26' fill='%231e1e22' stroke='%23f5d800' stroke-width='8'/%3E%3Ctext x='96' y='118' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='72' fill='%23f5d800'%3EZZZ%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23141416'/%3E%3Crect x='14' y='14' width='164' height='164' rx='26' fill='%231e1e22' stroke='%23f5d800' stroke-width='8'/%3E%3Ctext x='96' y='118' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='72' fill='%23f5d800'%3EZZZ%3C/text%3E%3C/svg%3E" />
+  <title>ZZZ家計簿 - マネー管理</title>
+  <style>
+    :root {
+      --bg-main: #141416;
+      --bg-panel: #1e1e22;
+      --bg-card: #28282d;
+      --bg-input: #141416;
+      --border: #3a3a42;
+      --border-dark: #0a0a0c;
+      --yellow: #f5d800;
+      --orange: #ff5e1a;
+      --green: #38e54d;
+      --red: #ff3b5c;
+      --text: #f5f5f7;
+      --muted: #a1a1aa;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      background: #0c0c0e;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+      min-height: 100dvh;
+    }
+    .app {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 12px 12px calc(92px + env(safe-area-inset-bottom));
+      background: var(--bg-main);
+    }
 
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      min-width: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .brand-badge {
+      background: var(--yellow);
+      color: #141416;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 900;
+      transform: skewX(-8deg);
+      box-shadow: 2px 2px 0 var(--border-dark);
+      flex-shrink: 0;
+    }
+    .save-status {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--green);
+      background: rgba(56, 229, 77, 0.12);
+      border: 1px solid rgba(56, 229, 77, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .save-status.warn {
+      color: var(--orange);
+      background: rgba(255, 94, 26, 0.14);
+      border-color: rgba(255, 94, 26, 0.4);
+    }
+
+    /* Panels & Cards */
+    .panel {
+      background: var(--bg-panel);
+      border: 2.5px solid var(--border);
+      box-shadow: 0 4px 0 var(--border-dark);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      min-width: 0;
+      word-break: break-word;
+    }
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--yellow);
+      margin-bottom: 10px;
+      min-width: 0;
+    }
+    .hero-num {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      min-width: 0;
+    }
+    .stat-box {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-width: 0;
+      word-break: break-word;
+    }
+    .stat-val {
+      font-size: 16px;
+      font-weight: 900;
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    /* Progress Bar */
+    .bar-wrap {
+      height: 12px;
+      background: #0d0d0f;
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--green);
+      transition: width 0.25s ease;
+    }
+    .bar-fill.warn { background: var(--orange); }
+    .bar-fill.over { background: var(--red); }
+
+    /* Buttons */
+    .btn {
+      border: 2px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-yellow { background: var(--yellow); color: #141416; border-color: var(--yellow); }
+    .btn-orange { background: var(--orange); color: #fff; border-color: var(--orange); }
+    .btn-green { background: var(--green); color: #141416; border-color: var(--green); }
+    .btn-danger { background: transparent; color: var(--red); border-color: var(--red); }
+    .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
+
+    /* Forms */
+    label.field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 4px 0 3px;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      margin-bottom: 8px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--yellow);
+    }
+
+    /* Segmented Tabs & Filters */
+    .seg {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .seg button {
+      flex: 1;
+      padding: 9px 4px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--yellow);
+      color: #141416;
+      border-color: var(--yellow);
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .filter-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--yellow);
+      color: #141416;
+      border-color: var(--yellow);
+    }
+
+    /* List Items & Chips */
+    .list-item {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      word-break: break-word;
+    }
+    .chip {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #383842;
+      color: var(--text);
+      margin-right: 4px;
+      margin-top: 2px;
+    }
+    .chip-yellow { background: rgba(245, 216, 0, 0.18); color: var(--yellow); border: 1px solid rgba(245, 216, 0, 0.4); }
+    .chip-green { background: rgba(56, 229, 77, 0.16); color: var(--green); border: 1px solid rgba(56, 229, 77, 0.35); }
+    .chip-orange { background: rgba(255, 94, 26, 0.2); color: var(--orange); border: 1px solid rgba(255, 94, 26, 0.4); }
+
+    /* 6-Month Bar Chart */
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 150px;
+      padding: 12px 4px 4px;
+    }
+    .bar-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .bar-rect {
+      width: 100%;
+      background: linear-gradient(180deg, var(--orange), #b83700);
+      border: 1.5px solid var(--border-dark);
+      border-radius: 6px 6px 2px 2px;
+      min-height: 4px;
+    }
+
+    /* Transaction Table */
+    .tx-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg-input);
+    }
+    table.tx-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+    table.tx-table th {
+      background: #232329;
+      color: var(--yellow);
+      font-weight: 900;
+      font-size: 10px;
+      padding: 8px 6px;
+      border-bottom: 1.5px solid var(--border);
+      white-space: nowrap;
+    }
+    table.tx-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid #2b2b33;
+      vertical-align: middle;
+    }
+    table.tx-table tr:last-child td {
+      border-bottom: none;
+    }
+    table.tx-table .col-date {
+      white-space: nowrap;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    table.tx-table .col-amt {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: 900;
+    }
+    table.tx-table .col-wallet {
+      font-size: 11px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    table.tx-table .col-op {
+      text-align: center;
+      width: 44px;
+    }
+    .tx-memo-line {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    /* 5-Column Bottom Navigation (strictly centered, no clipping) */
+    .nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      height: calc(68px + env(safe-area-inset-bottom));
+      padding: 6px 4px env(safe-area-inset-bottom);
+      background: rgba(20, 20, 22, 0.98);
+      border-top: 2px solid #3b3b42;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      justify-items: center;
+      z-index: 30;
+    }
+    .nav button {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      margin: 0;
+      padding: 0;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.1;
+      cursor: pointer;
+    }
+    .nav button.active { color: var(--yellow); }
+    .nav .plus-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: var(--yellow);
+      color: #141416;
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      margin: 0 auto;
+      border: none;
+      box-shadow: 0 3px 0 #8a7a00;
+    }
+
+    /* Modal & Toast */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 430px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border-top: 3px solid var(--yellow);
+      border-radius: 20px 20px 0 0;
+      padding: 16px 14px calc(20px + env(safe-area-inset-bottom));
+    }
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--yellow);
+      color: #141416;
+      font-weight: 900;
+      font-size: 13px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      z-index: 100;
+      display: none;
+      white-space: nowrap;
+    }
+    .tpl-chip-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 6px 3px 10px;
+    }
+    .tpl-chip-wrap button {
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 2px 3px;
+    }
+    .tpl-chip-wrap button.del {
+      color: var(--red);
+      font-weight: 900;
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+  <div class="app" id="app"></div>
+
+  <!-- 5-column Bottom Navigation -->
+  <nav class="nav">
+    <button data-tab="home" onclick="window.switchTab('home')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+      <span>ホーム</span>
+    </button>
+    <button data-tab="wishlist" onclick="window.switchTab('wishlist')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>ほしい物</span>
+    </button>
+    <button class="plus-btn" onclick="window.openRecordModal()" aria-label="記録する">＋</button>
+    <button data-tab="analytics" onclick="window.switchTab('analytics')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>分析</span>
+    </button>
+    <button data-tab="settings" onclick="window.switchTab('settings')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>設定</span>
+    </button>
+  </nav>
+
+  <!-- Modal Container -->
+  <div class="modal-bg" id="modalBg" onclick="if(event.target===this)window.closeModal()">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <!-- Synchronous Core Script (NEVER blocks UI on network/Firebase) -->
+  <script>
+    (function () {
+      const STORAGE_KEY = 'zzz_kakeibo_v6';
+      const IDB_NAME = 'zzz_kakeibo_idb';
+      const IDB_STORE = 'state';
+
+      const DEFAULT_STATE = {
+        tab: 'home',
+        savingGoal: 30000,
+        monthlyIncome: 250000,
+        categories: [
+          { name: '食費', budget: 40000 },
+          { name: '固定費', budget: 80000 },
+          { name: '趣味', budget: 25000 },
+          { name: '交通費', budget: 15000 },
+          { name: '交際費', budget: 20000 },
+          { name: '自己投資', budget: 15000 },
+          { name: 'その他', budget: 25000 }
+        ],
+        wallets: [
+          { id: 'smbc', name: '三井住友銀行', balance: 504050, isCard: false },
+          { id: 'paypay', name: 'PayPay', balance: 37349, isCard: false },
+          { id: 'cash', name: '現金', balance: 58003, isCard: false },
+          { id: 'amz_gift', name: 'Amazonギフト残高', balance: 17600, isCard: false },
+          { id: 'suica', name: 'Suica', balance: 289, isCard: false },
+          { id: 'vpoint', name: 'Vポイント', balance: 1668, isCard: false },
+          { id: 'card_visa', name: '三井住友VISA(NL)', balance: 0, isCard: true },
+          { id: 'card_amz', name: 'Amazonマスター', balance: 0, isCard: true },
+          { id: 'card_olive', name: 'Olive', balance: 0, isCard: true }
+        ],
+        scheduledBills: [
+          { id: 'b1', date: '12/28', wallet: 'PayPay', amount: 10242, paid: false },
+          { id: 'b2', date: '12/28', wallet: 'Olive', amount: 69814, paid: false },
+          { id: 'b3', date: '12/28', wallet: 'Amazonマスター', amount: 31428, paid: false },
+          { id: 'b4', date: '1/12', wallet: '三井住友VISA(NL)', amount: 89546, paid: false },
+          { id: 'b5', date: '1/26', wallet: 'Olive', amount: 63542, paid: false },
+          { id: 'b6', date: '1/26', wallet: 'Amazonマスター', amount: 8451, paid: false },
+          { id: 'b7', date: '1/27', wallet: 'PayPay', amount: 6736, paid: false }
+        ],
+        fixedCosts: [
+          { id: 'f1', name: '家賃', amount: 75000, scheduleType: 'date', day: 27, weekOrdinal: 4, weekday: 1, isVariable: false, walletId: 'smbc', category: '固定費', memo: '口座振替', active: true, lastApplied: '' },
+          { id: 'f2', name: '電気代', amount: 6500, scheduleType: 'date', day: 20, weekOrdinal: 3, weekday: 1, isVariable: true, walletId: 'smbc', category: '固定費', memo: '毎月金額が変動', active: true, lastApplied: '' }
+        ],
+        templates: [
+          { id: 't1', label: 'ランチ', type: 'expense', amount: 1000, category: '食費', walletId: 'paypay', tag: '昼食' },
+          { id: 't2', label: '電車', type: 'expense', amount: 300, category: '交通費', walletId: 'suica', tag: '移動' }
+        ],
+        transactions: [],
+        wishlist: [
+          { id: 'w1', title: '気になるガジェット', amount: 25000, priority: '高', timing: '来月', status: '目標', memo: '' }
+        ]
+      };
+
+      let analyticsTagFilter = '';
+      let analyticsMonthFilter = '';
+      let analyticsCatFilter = '';
+      let wishFilter = 'すべて';
+      let toastTimer = null;
+      let lastSaveText = 'ローカル保存済';
+      let lastSaveOk = true;
+      let cloudSyncHook = null;
+
+      function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function fmt(n) { return '¥' + Number(n || 0).toLocaleString('ja-JP'); }
+      function todayISO() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      function nowTimeStr() {
+        const d = new Date();
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+      function fmtMMDD(dateStr) {
+        if (!dateStr) return '--/--';
+        const parts = String(dateStr).split('-');
+        return parts.length === 3 ? parts[1] + '/' + parts[2] : dateStr;
+      }
+
+      function sanitizeState(parsed) {
+        const base = clone(DEFAULT_STATE);
+        if (!parsed || typeof parsed !== 'object') return base;
+        return {
+          ...base,
+          ...parsed,
+          tab: ['home', 'wishlist', 'analytics', 'settings'].includes(parsed.tab) ? parsed.tab : 'home',
+          categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : base.categories,
+          wallets: Array.isArray(parsed.wallets) && parsed.wallets.length ? parsed.wallets : base.wallets,
+          scheduledBills: Array.isArray(parsed.scheduledBills) ? parsed.scheduledBills : base.scheduledBills,
+          fixedCosts: Array.isArray(parsed.fixedCosts) ? parsed.fixedCosts : base.fixedCosts,
+          templates: Array.isArray(parsed.templates) ? parsed.templates : base.templates,
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+          wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : base.wishlist
+        };
+      }
+
+      function loadLocalSync() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return sanitizeState(JSON.parse(raw));
+        } catch (e) {}
+        return clone(DEFAULT_STATE);
+      }
+
+      function saveIDB(dataObj) {
+        try {
+          if (!window.indexedDB) return;
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = function (e) {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          };
+          req.onsuccess = function (e) {
+            try {
+              const db = e.target.result;
+              const tx = db.transaction(IDB_STORE, 'readwrite');
+              tx.objectStore(IDB_STORE).put(JSON.stringify(dataObj), STORAGE_KEY);
+            } catch (err) {}
+          };
+        } catch (e) {}
+      }
+
+      function loadIDBAsync(cb) {
+        try {
+          if (!window.indexedDB) return;
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = function (e) {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          };
+          req.onsuccess = function (e) {
+            try {
+              const db = e.target.result;
+              const tx = db.transaction(IDB_STORE, 'readonly');
+              const getReq = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+              getReq.onsuccess = function () {
+                if (getReq.result) {
+                  try { cb(sanitizeState(JSON.parse(getReq.result))); } catch (err) {}
+                }
+              };
+            } catch (err) {}
+          };
+        } catch (e) {}
+      }
+
+      let state = loadLocalSync();
+
+      function updateSaveBadge() {
+        const el = document.getElementById('saveStatusBadge');
+        if (el) {
+          el.textContent = lastSaveText;
+          el.className = 'save-status' + (lastSaveOk ? '' : ' warn');
+        }
+      }
+
+      function saveState() {
+        let localOk = false;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localOk = true;
+        } catch (e) {}
+        saveIDB(state);
+        if (localOk) {
+          lastSaveText = '保存済 ' + nowTimeStr();
+          lastSaveOk = true;
+        } else {
+          lastSaveText = '一時保存';
+          lastSaveOk = false;
+        }
+        updateSaveBadge();
+        if (typeof cloudSyncHook === 'function') {
+          cloudSyncHook(state);
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2200);
+      }
+
+      function openModal(html) {
+        document.getElementById('modalContent').innerHTML = html;
+        document.getElementById('modalBg').classList.add('open');
+      }
+      function closeModal() {
+        document.getElementById('modalBg').classList.remove('open');
+      }
+
+      function showMsg(title, body) {
+        openModal(`
+          <div class="panel-title"><span>${escapeHtml(title)}</span></div>
+          <div style="font-size:13px;line-height:1.5;margin-bottom:14px;">${escapeHtml(body)}</div>
+          <button class="btn btn-yellow" style="width:100%;" onclick="window.closeModal()">OK</button>
+        `);
+      }
+
+      function showConfirm(message, onYes) {
+        window._pendingConfirmFn = onYes;
+        openModal(`
+          <div class="panel-title"><span>確認</span></div>
+          <div style="font-size:13px;line-height:1.5;margin-bottom:14px;">${escapeHtml(message)}</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn" style="flex:1;" onclick="window.closeModal()">キャンセル</button>
+            <button class="btn btn-danger" style="flex:1;" onclick="window.closeModal(); if(window._pendingConfirmFn) window._pendingConfirmFn();">実行する</button>
+          </div>
+        `);
+      }
+
+      // Fixed Cost Schedule Helpers
+      const WEEKDAY_NAMES = ['日曜', '月曜', '火曜', '水曜', '木曜', '金曜', '土曜'];
+      function getFixedCostDueDay(fc, year, monthIdx) {
+        const lastDate = new Date(year, monthIdx + 1, 0).getDate();
+        if (fc.scheduleType === 'weekday') {
+          const targetDay = Number(fc.weekday) || 0;
+          const matches = [];
+          for (let d = 1; d <= lastDate; d++) {
+            if (new Date(year, monthIdx, d).getDay() === targetDay) matches.push(d);
+          }
+          if (fc.weekOrdinal === 'last') return matches[matches.length - 1] || lastDate;
+          const idx = Math.max(0, (Number(fc.weekOrdinal) || 1) - 1);
+          return matches[idx] || matches[matches.length - 1] || lastDate;
+        }
+        return Math.min(lastDate, Math.max(1, Number(fc.day) || 1));
+      }
+
+      function formatFixedSchedule(fc) {
+        if (fc.scheduleType === 'weekday') {
+          const ord = fc.weekOrdinal === 'last' ? '最終' : '第' + (fc.weekOrdinal || 1);
+          return '毎月' + ord + (WEEKDAY_NAMES[Number(fc.weekday) || 0] || '月曜');
+        }
+        return '毎月' + (fc.day || 1) + '日';
+      }
+
+      function getPendingVariableFixedCosts() {
+        const now = new Date();
+        const ym = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+        const today = now.getDate();
+        return state.fixedCosts.filter(fc => {
+          if (!fc.active || !fc.isVariable || fc.lastApplied === ym) return false;
+          const dueDay = getFixedCostDueDay(fc, now.getFullYear(), now.getMonth());
+          return today >= dueDay;
+        });
+      }
+
+      function applyFixedCostsIfDue() {
+        const now = new Date();
+        const ym = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+        const today = now.getDate();
+        let applied = 0;
+        state.fixedCosts.forEach(fc => {
+          if (!fc.active || fc.isVariable || fc.lastApplied === ym) return;
+          const dueDay = getFixedCostDueDay(fc, now.getFullYear(), now.getMonth());
+          if (today >= dueDay) {
+            fc.lastApplied = ym;
+            addTxInternal({
+              type: 'expense',
+              amount: Number(fc.amount) || 0,
+              category: fc.category || '固定費',
+              walletId: fc.walletId,
+              tag: '固定費自動',
+              memo: fc.name + '（自動反映）',
+              date: todayISO()
+            });
+            applied++;
+          }
+        });
+        if (applied > 0) {
+          saveState();
+          showToast('固定費を' + applied + '件自動反映しました');
+        }
+      }
+
+      // Balance & Transaction Helpers
+      function addTxInternal(tx) {
+        const amount = Number(tx.amount) || 0;
+        if (tx.type === 'expense') {
+          const w = state.wallets.find(x => x.id === tx.walletId);
+          if (w) w.balance = w.isCard ? (Number(w.balance) + amount) : (Number(w.balance) - amount);
+        } else if (tx.type === 'income') {
+          const w = state.wallets.find(x => x.id === tx.walletId);
+          if (w && !w.isCard) w.balance = Number(w.balance) + amount;
+        } else if (tx.type === 'transfer') {
+          const fromW = state.wallets.find(x => x.id === tx.fromWalletId);
+          const toW = state.wallets.find(x => x.id === tx.toWalletId);
+          if (fromW && !fromW.isCard) fromW.balance = Number(fromW.balance) - amount;
+          if (toW && !toW.isCard) toW.balance = Number(toW.balance) + amount;
+        }
+        state.transactions.unshift({
+          id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: tx.type,
+          amount,
+          category: tx.category || '',
+          walletId: tx.walletId || '',
+          fromWalletId: tx.fromWalletId || '',
+          toWalletId: tx.toWalletId || '',
+          tag: (tx.tag || '').trim(),
+          memo: (tx.memo || '').trim(),
+          date: tx.date || todayISO()
+        });
+      }
+
+      function revertTxBalance(tx) {
+        const amount = Number(tx.amount) || 0;
+        if (tx.type === 'expense') {
+          const w = state.wallets.find(x => x.id === tx.walletId);
+          if (w) w.balance = w.isCard ? (Number(w.balance) - amount) : (Number(w.balance) + amount);
+        } else if (tx.type === 'income') {
+          const w = state.wallets.find(x => x.id === tx.walletId);
+          if (w && !w.isCard) w.balance = Number(w.balance) - amount;
+        } else if (tx.type === 'transfer') {
+          const fromW = state.wallets.find(x => x.id === tx.fromWalletId);
+          const toW = state.wallets.find(x => x.id === tx.toWalletId);
+          if (fromW && !fromW.isCard) fromW.balance = Number(fromW.balance) + amount;
+          if (toW && !toW.isCard) toW.balance = Number(toW.balance) - amount;
+        }
+      }
+
+      function renderTopBar(badge, title) {
+        return `
+          <div class="topbar">
+            <div class="brand">
+              <span class="brand-badge">${escapeHtml(badge)}</span>
+              <span>${escapeHtml(title)}</span>
+            </div>
+            <span id="saveStatusBadge" class="save-status ${lastSaveOk ? '' : 'warn'}">${escapeHtml(lastSaveText)}</span>
+          </div>
+        `;
+      }
+
+      function renderTxTable(transactions, emptyMessage) {
+        if (!transactions || transactions.length === 0) {
+          return `<div class="muted">${escapeHtml(emptyMessage || '該当する履歴がありません。')}</div>`;
+        }
+        return `
+          <div class="tx-table-wrap">
+            <table class="tx-table">
+              <thead>
+                <tr>
+                  <th>日付</th>
+                  <th>要件（カテゴリ・メモ・#タグ）</th>
+                  <th>支払</th>
+                  <th style="text-align:right;">金額</th>
+                  <th style="text-align:center;">削除</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${transactions.map(t => {
+                  const wLabel = t.type === 'transfer'
+                    ? ((state.wallets.find(x => x.id === t.fromWalletId) || {}).name || '') + '→' + ((state.wallets.find(x => x.id === t.toWalletId) || {}).name || '')
+                    : ((state.wallets.find(x => x.id === t.walletId) || {}).name || '');
+                  const amtColor = t.type === 'income' ? 'var(--green)' : t.type === 'expense' ? 'var(--orange)' : 'var(--yellow)';
+                  const sign = t.type === 'income' ? '+' : t.type === 'expense' ? '-' : '';
+                  return `
+                    <tr>
+                      <td class="col-date">${escapeHtml(fmtMMDD(t.date))}</td>
+                      <td>
+                        <strong>${escapeHtml(t.type === 'transfer' ? '移動/チャージ' : (t.category || '収入'))}</strong>
+                        ${t.tag ? `<span class="chip chip-yellow">#${escapeHtml(t.tag)}</span>` : ''}
+                        ${t.memo ? `<div class="tx-memo-line">${escapeHtml(t.memo)}</div>` : ''}
+                      </td>
+                      <td class="col-wallet">${escapeHtml(wLabel)}</td>
+                      <td class="col-amt" style="color:${amtColor};">${sign}${fmt(t.amount)}</td>
+                      <td class="col-op">
+                        <button class="btn btn-danger btn-sm" style="padding:3px 6px;" onclick="window.deleteTx('${escapeHtml(t.id)}')">×</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderHome() {
+        const nowYM = todayISO().slice(0, 7);
+        const monthTx = state.transactions.filter(t => (t.date || '').startsWith(nowYM));
+        const monthExpense = monthTx.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+        const budget = Math.max(0, Number(state.monthlyIncome || 0) - Number(state.savingGoal || 0));
+        const remain = budget - monthExpense;
+        const pct = budget > 0 ? Math.min(100, Math.round((monthExpense / budget) * 100)) : 0;
+
+        const assets = state.wallets.filter(w => !w.isCard).reduce((s, w) => s + Number(w.balance), 0);
+        const unpaidBills = state.scheduledBills.filter(b => !b.paid).reduce((s, b) => s + Number(b.amount), 0);
+        const forecast = assets - unpaidBills;
+        const pendingVars = getPendingVariableFixedCosts();
+
+        return `
+          ${renderTopBar('ZZZ', 'お金管理')}
+
+          ${pendingVars.length > 0 ? `
+            <div class="panel" style="border-color:var(--orange);background:rgba(255,94,26,0.08);">
+              <div class="panel-title" style="color:var(--orange);">
+                <span>変動固定費：今月分の金額確定待ち</span>
+                <span class="chip chip-orange">${pendingVars.length}件</span>
+              </div>
+              ${pendingVars.map(fc => {
+                const now = new Date();
+                const dueDay = getFixedCostDueDay(fc, now.getFullYear(), now.getMonth());
+                return `
+                  <div class="list-item" style="border-color:rgba(255,94,26,0.45);">
+                    <div>
+                      <strong>${escapeHtml(fc.name)}</strong>
+                      <div>
+                        <span class="chip chip-orange">${escapeHtml(formatFixedSchedule(fc))}（今月${dueDay}日）</span>
+                        <span class="chip">目安 ${fmt(fc.amount)}</span>
+                      </div>
+                    </div>
+                    <button class="btn btn-orange btn-sm" onclick="window.openConfirmVariableFixedModal('${escapeHtml(fc.id)}')">確定</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+
+          <div class="panel">
+            <div class="panel-title">
+              <span>今月の残金（予算 − 支出）</span>
+              <span class="chip chip-orange">貯金目標 ${fmt(state.savingGoal)}</span>
+            </div>
+            <div class="hero-num" style="color:${remain >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(remain)}</div>
+            <div class="muted" style="margin-top:4px;">予算 ${fmt(budget)} / 今月支出 ${fmt(monthExpense)}（${pct}%）</div>
+            <div class="bar-wrap"><div class="bar-fill ${pct > 95 ? 'over' : pct > 75 ? 'warn' : ''}" style="width:${pct}%"></div></div>
+            <div class="grid-2" style="margin-top:10px;">
+              <div class="stat-box">
+                <div class="muted">総資産（口座・電子マネー）</div>
+                <div class="stat-val">${fmt(assets)}</div>
+              </div>
+              <div class="stat-box">
+                <div class="muted">引落差引の見込み残高</div>
+                <div class="stat-val" style="color:var(--yellow)">${fmt(forecast)}</div>
+              </div>
+            </div>
+            <button class="btn btn-yellow" style="width:100%;margin-top:10px;padding:11px;" onclick="window.openRecordModal()">＋ 支出・収入を記録</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title"><span>支払い方法・残高</span><span class="muted">クレカは利用累計</span></div>
+            <div class="grid-2">
+              ${state.wallets.map(w => `
+                <div class="stat-box">
+                  <div class="muted">${escapeHtml(w.name)}</div>
+                  <div class="stat-val" style="color:${w.isCard ? 'var(--orange)' : 'var(--text)'}">${fmt(w.balance)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title"><span>引き落とし予定</span><span class="muted">未払 ${fmt(unpaidBills)}</span></div>
+            ${state.scheduledBills.length === 0 ? '<div class="muted">予定がありません。設定タブから追加できます。</div>' :
+              state.scheduledBills.map(b => `
+                <div class="list-item">
+                  <div>
+                    <strong>${escapeHtml(b.date)} ${escapeHtml(b.wallet)}</strong>
+                    <div class="muted">${b.paid ? '引き落とし済' : '引き落とし予定'}</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <strong>${fmt(b.amount)}</strong>
+                    <button class="btn btn-sm ${b.paid ? '' : 'btn-green'}" onclick="window.toggleBill('${escapeHtml(b.id)}')">${b.paid ? '戻す' : '済'}</button>
+                  </div>
+                </div>
+              `).join('')}
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">
+              <span>直近の履歴（最新10件）</span>
+              <button class="btn btn-sm btn-yellow" onclick="window.openRecordModal()">＋ 追加</button>
+            </div>
+            ${renderTxTable(state.transactions.slice(0, 10), 'まだ履歴がありません。上の「＋ 支出・収入を記録」または中央の「＋」から追加できます。')}
+          </div>
+        `;
+      }
+
+      function renderWishlist() {
+        const unachieved = state.wishlist.filter(w => w.status !== '達成済');
+        const total = unachieved.reduce((s, w) => s + Number(w.amount || 0), 0);
+        const highTotal = unachieved.filter(w => w.priority === '高').reduce((s, w) => s + Number(w.amount || 0), 0);
+        const filtered = wishFilter === 'すべて'
+          ? state.wishlist
+          : state.wishlist.filter(w => w.status === wishFilter || w.priority === wishFilter);
+
+        return `
+          ${renderTopBar('WISH', 'ほしい物')}
+          <div class="panel">
+            <div class="panel-title">
+              <span>ほしい物・やりたいこと</span>
+              <button class="btn btn-yellow btn-sm" onclick="window.openWishModal()">＋ 追加</button>
+            </div>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div class="stat-box"><div class="muted">未達成合計</div><div class="stat-val" style="color:var(--yellow)">${fmt(total)}</div></div>
+              <div class="stat-box"><div class="muted">優先度「高」合計</div><div class="stat-val" style="color:var(--orange)">${fmt(highTotal)}</div></div>
+            </div>
+            <div class="filter-row">
+              ${['すべて', '検討中', '目標', '達成済', '高', '中', '低'].map(st => `
+                <button class="filter-btn ${wishFilter === st ? 'active' : ''}" onclick="window.setWishFilter('${st}')">${st}</button>
+              `).join('')}
+            </div>
+            ${filtered.length === 0 ? '<div class="muted">該当する項目がありません。</div>' :
+              filtered.map(w => `
+                <div class="list-item">
+                  <div>
+                    <strong>${escapeHtml(w.title)}</strong>
+                    <div>
+                      <span class="chip ${w.priority === '高' ? 'chip-orange' : ''}">優先:${escapeHtml(w.priority)}</span>
+                      <span class="chip">${escapeHtml(w.timing)}</span>
+                      <span class="chip ${w.status === '達成済' ? 'chip-green' : 'chip-yellow'}">${escapeHtml(w.status)}</span>
+                    </div>
+                    ${w.memo ? `<div class="muted" style="margin-top:3px;">${escapeHtml(w.memo)}</div>` : ''}
+                  </div>
+                  <div style="text-align:right;flex-shrink:0;">
+                    <div style="font-weight:900;color:var(--yellow)">${fmt(w.amount)}</div>
+                    <div style="display:flex;gap:4px;margin-top:4px;justify-content:flex-end;flex-wrap:wrap;">
+                      ${w.status !== '達成済' ? `<button class="btn btn-green btn-sm" onclick="window.buyWish('${escapeHtml(w.id)}')">購入記録</button>` : ''}
+                      <button class="btn btn-sm" onclick="window.openWishModal('${escapeHtml(w.id)}')">編集</button>
+                      <button class="btn btn-danger btn-sm" onclick="window.deleteWish('${escapeHtml(w.id)}')">削除</button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+          </div>
+        `;
+      }
+
+      function renderAnalytics() {
+        const now = new Date();
+        const currentYM = todayISO().slice(0, 7);
+        const months = [];
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+          const exp = state.transactions
+            .filter(t => t.type === 'expense' && (t.date || '').startsWith(ym))
+            .reduce((s, t) => s + Number(t.amount), 0);
+          months.push({ ym, label: (d.getMonth() + 1) + '月', exp });
+        }
+        const maxExp = Math.max(10000, ...months.map(m => m.exp));
+
+        const availableMonths = Array.from(new Set(
+          state.transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean)
+        )).sort().reverse();
+        const tags = Array.from(new Set(state.transactions.map(t => (t.tag || '').trim()).filter(Boolean)));
+
+        const filteredTx = state.transactions.filter(t => {
+          if (analyticsMonthFilter && !(t.date || '').startsWith(analyticsMonthFilter)) return false;
+          if (analyticsCatFilter && t.category !== analyticsCatFilter) return false;
+          if (analyticsTagFilter && (t.tag || '').trim() !== analyticsTagFilter) return false;
+          return true;
+        });
+        const filteredExpenseSum = filteredTx.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+
+        return `
+          ${renderTopBar('STAT', '分析')}
+          <div class="panel">
+            <div class="panel-title"><span>月別支出棒グラフ（直近6ヶ月）</span></div>
+            <div class="bar-chart">
+              ${months.map(m => `
+                <div class="bar-col">
+                  <div class="muted" style="font-size:10px;margin-bottom:2px;">${m.exp > 0 ? Math.round(m.exp / 1000) + 'k' : '0'}</div>
+                  <div class="bar-rect" style="height:${Math.round((m.exp / maxExp) * 100)}%"></div>
+                  <div class="muted" style="margin-top:4px;">${m.label}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title"><span>カテゴリ別 今月予算・累計支出</span></div>
+            ${state.categories.map(c => {
+              const monthCat = state.transactions
+                .filter(t => t.type === 'expense' && t.category === c.name && (t.date || '').startsWith(currentYM))
+                .reduce((s, t) => s + Number(t.amount), 0);
+              const totalCat = state.transactions
+                .filter(t => t.type === 'expense' && t.category === c.name)
+                .reduce((s, t) => s + Number(t.amount), 0);
+              const budget = Number(c.budget || 0);
+              const pct = budget > 0 ? Math.min(100, Math.round((monthCat / budget) * 100)) : 0;
+              return `
+                <div class="list-item" style="flex-direction:column;align-items:stretch;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong>${escapeHtml(c.name)}</strong>
+                    <span class="muted">全期間累計 <strong style="color:var(--yellow)">${fmt(totalCat)}</strong></span>
+                  </div>
+                  <div class="muted" style="margin-top:2px;">今月 ${fmt(monthCat)} / 予算 ${fmt(budget)}（${pct}%）</div>
+                  <div class="bar-wrap" style="height:8px;margin-top:6px;">
+                    <div class="bar-fill ${pct > 95 ? 'over' : pct > 75 ? 'warn' : ''}" style="width:${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">
+              <span>全履歴テーブル（絞り込み）</span>
+              <span class="chip chip-orange">支出計 ${fmt(filteredExpenseSum)}</span>
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label">月で絞り込み</label>
+                <select onchange="window.setAnalyticsMonth(this.value)" style="margin-bottom:0;">
+                  <option value="">すべての月</option>
+                  ${availableMonths.map(ym => `<option value="${escapeHtml(ym)}" ${analyticsMonthFilter === ym ? 'selected' : ''}>${escapeHtml(ym)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="field-label">カテゴリで絞り込み</label>
+                <select onchange="window.setAnalyticsCat(this.value)" style="margin-bottom:0;">
+                  <option value="">すべてのカテゴリ</option>
+                  ${state.categories.map(c => `<option value="${escapeHtml(c.name)}" ${analyticsCatFilter === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            ${tags.length > 0 ? `
+              <div class="filter-row">
+                <button class="filter-btn ${analyticsTagFilter === '' ? 'active' : ''}" onclick="window.setTagFilter('')">すべてのタグ</button>
+                ${tags.map(tg => `
+                  <button class="filter-btn ${analyticsTagFilter === tg ? 'active' : ''}" onclick="window.setTagFilter('${escapeHtml(tg)}')">#${escapeHtml(tg)}</button>
+                `).join('')}
+              </div>
+            ` : ''}
+            ${renderTxTable(filteredTx, '条件に一致する履歴がありません。')}
+          </div>
+        `;
+      }
+
+      function renderSettings() {
+        const activeFixedTotal = state.fixedCosts.filter(f => f.active).reduce((s, f) => s + Number(f.amount || 0), 0);
+        const pendingVarIds = new Set(getPendingVariableFixedCosts().map(f => f.id));
+
+        return `
+          ${renderTopBar('CFG', '設定')}
+          <div class="panel">
+            <div class="panel-title"><span>予算・貯金設定</span></div>
+            <label class="field-label">今月の収入ベース（予算＝収入−貯金目標）</label>
+            <input type="number" id="setIncome" value="${Number(state.monthlyIncome || 0)}" />
+            <label class="field-label">毎月の貯金目標</label>
+            <input type="number" id="setGoal" value="${Number(state.savingGoal || 0)}" />
+            <button class="btn btn-yellow" style="width:100%;" onclick="window.saveBudgetSettings()">設定を保存</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">
+              <span>固定費の詳細管理（自動反映）</span>
+              <button class="btn btn-yellow btn-sm" onclick="window.openFixedModal()">＋ 固定費を追加</button>
+            </div>
+            <div class="muted" style="margin-bottom:10px;">
+              有効な月額合計（目安含む）：<strong style="color:var(--orange)">${fmt(activeFixedTotal)}</strong><br/>
+              定額は支払日以降に自動反映、変動金額はホーム画面に確定待ちとして表示されます。
+            </div>
+            ${state.fixedCosts.length === 0 ? '<div class="muted">固定費がまだありません。</div>' :
+              state.fixedCosts.map(fc => {
+                const w = state.wallets.find(x => x.id === fc.walletId);
+                const isPending = pendingVarIds.has(fc.id);
+                return `
+                  <div class="list-item">
+                    <div>
+                      <strong>${escapeHtml(fc.name)}</strong>
+                      <div>
+                        <span class="chip">${escapeHtml(formatFixedSchedule(fc))}</span>
+                        <span class="chip ${fc.isVariable ? 'chip-orange' : ''}">${fc.isVariable ? '変動' : '定額'}</span>
+                        <span class="chip">${escapeHtml(fc.category)}</span>
+                        ${w ? `<span class="chip">${escapeHtml(w.name)}</span>` : ''}
+                        <span class="chip ${fc.active ? 'chip-green' : ''}">${fc.active ? '有効' : '停止中'}</span>
+                        ${isPending ? '<span class="chip chip-yellow">今月確定待ち</span>' : ''}
+                      </div>
+                      <div class="muted" style="margin-top:2px;">${escapeHtml(fc.memo || '詳細メモなし')}</div>
+                    </div>
+                    <div style="text-align:right;flex-shrink:0;">
+                      <div style="font-weight:900;color:var(--yellow)">${fc.isVariable ? '目安 ' : ''}${fmt(fc.amount)}</div>
+                      <div style="display:flex;gap:4px;margin-top:4px;justify-content:flex-end;flex-wrap:wrap;">
+                        ${isPending ? `<button class="btn btn-orange btn-sm" onclick="window.openConfirmVariableFixedModal('${escapeHtml(fc.id)}')">確定</button>` : ''}
+                        <button class="btn btn-sm" onclick="window.toggleFixedActive('${escapeHtml(fc.id)}')">${fc.active ? '停止' : '有効'}</button>
+                        <button class="btn btn-sm" onclick="window.openFixedModal('${escapeHtml(fc.id)}')">編集</button>
+                        <button class="btn btn-danger btn-sm" onclick="window.deleteFixed('${escapeHtml(fc.id)}')">削除</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+          </div>
+
+          <div class="panel">
+            <div class="panel-title"><span>カテゴリ追加・予算編集</span></div>
+            ${state.categories.map((c, idx) => `
+              <div class="list-item">
+                <div><strong>${escapeHtml(c.name)}</strong><div class="muted">月予算 ${fmt(c.budget)}</div></div>
+                <button class="btn btn-sm" onclick="window.openCatEditModal(${idx})">編集</button>
+              </div>
+            `).join('')}
+            <div style="display:flex;gap:6px;margin-top:8px;">
+              <input type="text" id="newCatName" placeholder="新カテゴリ名" style="margin-bottom:0;" />
+              <input type="number" id="newCatBudget" placeholder="予算" style="width:108px;margin-bottom:0;" />
+              <button class="btn btn-orange" onclick="window.addCategory()">追加</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title"><span>引き落とし予定の管理</span></div>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="billDate" placeholder="例:2/28" style="width:82px;margin-bottom:0;" />
+              <input type="text" id="billWallet" placeholder="カード/口座" style="margin-bottom:0;" />
+              <input type="number" id="billAmount" placeholder="金額" style="width:96px;margin-bottom:0;" />
+              <button class="btn btn-orange btn-sm" onclick="window.addScheduledBill()">追加</button>
+            </div>
+            <div style="margin-top:8px;">
+              ${state.scheduledBills.map(b => `
+                <div class="list-item">
+                  <div><strong>${escapeHtml(b.date)} ${escapeHtml(b.wallet)}</strong> <span class="muted">${fmt(b.amount)}</span></div>
+                  <button class="btn btn-danger btn-sm" onclick="window.deleteScheduledBill('${escapeHtml(b.id)}')">削除</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title"><span>支払い方法・残高の直接編集</span></div>
+            ${state.wallets.map(w => `
+              <div class="list-item">
+                <div><strong>${escapeHtml(w.name)}</strong><div class="muted">${w.isCard ? 'クレカ利用累計' : '残高'}</div></div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <input type="number" id="wallet_${escapeHtml(w.id)}" value="${Number(w.balance || 0)}" style="width:118px;margin-bottom:0;" />
+                  <button class="btn btn-yellow btn-sm" onclick="window.saveWalletBalance('${escapeHtml(w.id)}')">反映</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="panel">
+            <div class="panel-title"><span>データバックアップ・復元・初期化</span></div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <button class="btn btn-green" style="width:100%;" onclick="window.exportBackupJSON()">バックアップ保存（.json）</button>
+              <label class="btn" style="width:100%;cursor:pointer;margin:0;">
+                バックアップから復元（.jsonを選択）
+                <input type="file" accept=".json,application/json" style="display:none;" onchange="window.importBackupJSON(event)" />
+              </label>
+              <button class="btn btn-danger" style="width:100%;" onclick="window.confirmResetAll()">初期データにリセット</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function render() {
+        document.querySelectorAll('.nav button[data-tab]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === state.tab);
+        });
+        const app = document.getElementById('app');
+        if (!app) return;
+        if (state.tab === 'home') app.innerHTML = renderHome();
+        else if (state.tab === 'wishlist') app.innerHTML = renderWishlist();
+        else if (state.tab === 'analytics') app.innerHTML = renderAnalytics();
+        else app.innerHTML = renderSettings();
+      }
+
+      // Expose global handlers
+      window.switchTab = function (tab) { state.tab = tab; saveState(); render(); window.scrollTo(0, 0); };
+      window.closeModal = closeModal;
+      window.openRecordModal = function (templateId) {
+        const tpl = templateId ? state.templates.find(x => x.id === templateId) : null;
+        const type = tpl ? tpl.type : 'expense';
+        const amount = tpl ? tpl.amount : '';
+        const category = tpl ? tpl.category : state.categories[0].name;
+        const walletId = tpl ? tpl.walletId : 'paypay';
+        const tag = tpl ? (tpl.tag || '') : '';
+        openModal(`
+          <div class="panel-title"><span>お金を記録</span><button class="btn btn-sm" onclick="window.closeModal()">閉じる</button></div>
+          <div class="muted" style="margin-bottom:6px;">テンプレート（タップで入力セット）</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+            ${state.templates.map(tp => `
+              <span class="tpl-chip-wrap">
+                <button type="button" onclick="window.openRecordModal('${escapeHtml(tp.id)}')">${escapeHtml(tp.label)} ${fmt(tp.amount)}</button>
+                <button type="button" class="del" onclick="window.deleteTemplate('${escapeHtml(tp.id)}')">×</button>
+              </span>
+            `).join('')}
+            <button type="button" class="btn btn-sm" onclick="window.openAddTemplateModal()">＋ テンプレ追加</button>
+          </div>
+          <div class="seg" id="txTypeSeg">
+            <button type="button" class="${type === 'expense' ? 'active' : ''}" onclick="window.setTxType('expense', this)">支出</button>
+            <button type="button" class="${type === 'income' ? 'active' : ''}" onclick="window.setTxType('income', this)">収入</button>
+            <button type="button" class="${type === 'transfer' ? 'active' : ''}" onclick="window.setTxType('transfer', this)">移動/チャージ</button>
+          </div>
+          <input type="hidden" id="txType" value="${type}" />
+          <label class="field-label">日付</label>
+          <input type="date" id="txDate" value="${todayISO()}" />
+          <label class="field-label">金額（円）</label>
+          <input type="number" id="txAmount" placeholder="例: 1200" value="${amount}" />
+          <div id="txNormalFields" style="display:${type === 'transfer' ? 'none' : 'block'};">
+            <label class="field-label">カテゴリ</label>
+            <select id="txCat">${state.categories.map(c => `<option value="${escapeHtml(c.name)}" ${c.name === category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select>
+            <label class="field-label">支払い方法 / 口座</label>
+            <select id="txWallet">${state.wallets.map(w => `<option value="${escapeHtml(w.id)}" ${w.id === walletId ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('')}</select>
+          </div>
+          <div id="txTransferFields" style="display:${type === 'transfer' ? 'block' : 'none'};">
+            <label class="field-label">移動元</label>
+            <select id="txFrom">${state.wallets.filter(w => !w.isCard).map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join('')}</select>
+            <label class="field-label">移動先</label>
+            <select id="txTo">${state.wallets.filter(w => !w.isCard).map((w, i) => `<option value="${escapeHtml(w.id)}" ${i === 1 ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('')}</select>
+          </div>
+          <label class="field-label">タグ（任意）</label>
+          <input type="text" id="txTag" placeholder="例: 昼食、推し活" value="${escapeHtml(tag)}" />
+          <label class="field-label">メモ（任意）</label>
+          <input type="text" id="txMemo" placeholder="店名や内容など" />
+          <button class="btn btn-yellow" style="width:100%;padding:12px;margin-top:4px;" onclick="window.submitTx()">保存する</button>
+        `);
+      };
+      window.setTxType = function (type, btn) {
+        document.getElementById('txType').value = type;
+        document.querySelectorAll('#txTypeSeg button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('txNormalFields').style.display = type === 'transfer' ? 'none' : 'block';
+        document.getElementById('txTransferFields').style.display = type === 'transfer' ? 'block' : 'none';
+      };
+      window.submitTx = function () {
+        const amount = Number(document.getElementById('txAmount').value);
+        if (!amount || amount <= 0) { showToast('金額を入力してください'); return; }
+        addTxInternal({
+          type: document.getElementById('txType').value,
+          amount,
+          date: document.getElementById('txDate').value || todayISO(),
+          category: document.getElementById('txCat').value,
+          walletId: document.getElementById('txWallet').value,
+          fromWalletId: document.getElementById('txFrom').value,
+          toWalletId: document.getElementById('txTo').value,
+          tag: document.getElementById('txTag').value,
+          memo: document.getElementById('txMemo').value
+        });
+        saveState(); closeModal(); showToast('記録しました'); render();
+      };
+      window.deleteTx = function (id) {
+        const target = state.transactions.find(t => t.id === id);
+        if (target) revertTxBalance(target);
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        saveState(); showToast('履歴を削除しました'); render();
+      };
+      window.openAddTemplateModal = function () {
+        openModal(`
+          <div class="panel-title"><span>テンプレート追加</span><button class="btn btn-sm" onclick="window.openRecordModal()">戻る</button></div>
+          <label class="field-label">表示名</label><input type="text" id="tpLabel" placeholder="例: コンビニ" />
+          <label class="field-label">金額</label><input type="number" id="tpAmount" placeholder="例: 500" />
+          <label class="field-label">カテゴリ</label><select id="tpCat">${state.categories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('')}</select>
+          <label class="field-label">支払い方法</label><select id="tpWallet">${state.wallets.map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join('')}</select>
+          <label class="field-label">タグ（任意）</label><input type="text" id="tpTag" placeholder="例: 間食" />
+          <button class="btn btn-yellow" style="width:100%;" onclick="window.saveTemplate()">テンプレを保存</button>
+        `);
+      };
+      window.saveTemplate = function () {
+        const label = document.getElementById('tpLabel').value.trim();
+        const amount = Number(document.getElementById('tpAmount').value) || 0;
+        if (!label || amount <= 0) { showToast('表示名と金額を入力してください'); return; }
+        state.templates.push({
+          id: 't_' + Date.now(), label, type: 'expense', amount,
+          category: document.getElementById('tpCat').value,
+          walletId: document.getElementById('tpWallet').value,
+          tag: document.getElementById('tpTag').value.trim()
+        });
+        saveState(); showToast('テンプレを追加しました'); window.openRecordModal();
+      };
+      window.deleteTemplate = function (id) {
+        state.templates = state.templates.filter(x => x.id !== id);
+        saveState(); window.openRecordModal();
+      };
+      window.toggleBill = function (id) {
+        const b = state.scheduledBills.find(x => x.id === id);
+        if (b) b.paid = !b.paid;
+        saveState(); render();
+      };
+      window.setWishFilter = function (st) { wishFilter = st; render(); };
+      window.openWishModal = function (id) {
+        const w = id ? state.wishlist.find(x => x.id === id) : null;
+        openModal(`
+          <div class="panel-title"><span>${w ? 'ほしい物を編集' : 'ほしい物・やりたいことを追加'}</span><button class="btn btn-sm" onclick="window.closeModal()">閉じる</button></div>
+          <label class="field-label">タイトル</label><input type="text" id="wTitle" value="${escapeHtml(w ? w.title : '')}" />
+          <label class="field-label">想定金額</label><input type="number" id="wAmount" value="${w ? w.amount : ''}" />
+          <label class="field-label">優先度</label><select id="wPri"><option ${w && w.priority === '高' ? 'selected' : ''}>高</option><option ${!w || w.priority === '中' ? 'selected' : ''}>中</option><option ${w && w.priority === '低' ? 'selected' : ''}>低</option></select>
+          <label class="field-label">時期の目安</label><input type="text" id="wTime" value="${escapeHtml(w ? w.timing : '来月')}" />
+          <label class="field-label">ステータス</label><select id="wStatus"><option ${!w || w.status === '検討中' ? 'selected' : ''}>検討中</option><option ${w && w.status === '目標' ? 'selected' : ''}>目標</option><option ${w && w.status === '達成済' ? 'selected' : ''}>達成済</option></select>
+          <label class="field-label">メモ</label><textarea id="wMemo" rows="2">${escapeHtml(w ? w.memo : '')}</textarea>
+          <button class="btn btn-yellow" style="width:100%;" onclick="window.saveWish('${escapeHtml(w ? w.id : '')}')">保存</button>
+        `);
+      };
+      window.saveWish = function (id) {
+        const title = document.getElementById('wTitle').value.trim();
+        if (!title) { showToast('タイトルを入力してください'); return; }
+        const item = {
+          id: id || 'w_' + Date.now(), title,
+          amount: Number(document.getElementById('wAmount').value) || 0,
+          priority: document.getElementById('wPri').value,
+          timing: document.getElementById('wTime').value.trim() || '未定',
+          status: document.getElementById('wStatus').value,
+          memo: document.getElementById('wMemo').value.trim()
+        };
+        if (id) state.wishlist = state.wishlist.map(x => x.id === id ? item : x);
+        else state.wishlist.unshift(item);
+        saveState(); closeModal(); showToast('保存しました'); render();
+      };
+      window.buyWish = function (id) {
+        const w = state.wishlist.find(x => x.id === id);
+        if (!w) return;
+        w.status = '達成済';
+        addTxInternal({ type: 'expense', amount: Number(w.amount) || 0, category: '趣味', walletId: 'paypay', tag: 'ほしい物', memo: w.title, date: todayISO() });
+        saveState(); showToast('支出として記録しました'); render();
+      };
+      window.deleteWish = function (id) { state.wishlist = state.wishlist.filter(x => x.id !== id); saveState(); render(); };
+      window.setTagFilter = function (tg) { analyticsTagFilter = tg; render(); };
+      window.setAnalyticsMonth = function (ym) { analyticsMonthFilter = ym; render(); };
+      window.setAnalyticsCat = function (cat) { analyticsCatFilter = cat; render(); };
+      window.saveBudgetSettings = function () {
+        state.monthlyIncome = Number(document.getElementById('setIncome').value) || 0;
+        state.savingGoal = Number(document.getElementById('setGoal').value) || 0;
+        saveState(); showToast('保存しました'); render();
+      };
+      window.openFixedModal = function (id) {
+        const fc = id ? state.fixedCosts.find(x => x.id === id) : null;
+        const scheduleType = (fc && fc.scheduleType === 'weekday') ? 'weekday' : 'date';
+        const dayVal = fc ? (fc.day || 25) : 25;
+        const weekOrd = fc ? (fc.weekOrdinal != null ? String(fc.weekOrdinal) : '4') : '4';
+        const weekdayVal = fc ? (fc.weekday != null ? Number(fc.weekday) : 1) : 1;
+        const isVar = fc ? !!fc.isVariable : false;
+        openModal(`
+          <div class="panel-title"><span>${fc ? '固定費を編集' : '固定費を追加'}</span><button class="btn btn-sm" onclick="window.closeModal()">閉じる</button></div>
+          <label class="field-label">名称</label><input type="text" id="fcName" value="${escapeHtml(fc ? fc.name : '')}" />
+          <label class="field-label" id="fcAmountLabel">${isVar ? '目安金額（円）' : '金額（円）'}</label><input type="number" id="fcAmount" value="${fc ? fc.amount : ''}" />
+          <label style="display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:13px;">
+            <input type="checkbox" id="fcIsVariable" style="width:auto;margin:0;" ${isVar ? 'checked' : ''} onchange="document.getElementById('fcAmountLabel').textContent = this.checked ? '目安金額（円）' : '金額（円）'" />
+            毎月金額が変動する（電気代・ガス代など）
+          </label>
+          <div class="seg" id="fcScheduleSeg">
+            <button type="button" class="${scheduleType === 'date' ? 'active' : ''}" onclick="window.setFcScheduleType('date', this)">日付指定</button>
+            <button type="button" class="${scheduleType === 'weekday' ? 'active' : ''}" onclick="window.setFcScheduleType('weekday', this)">第〇曜日指定</button>
+          </div>
+          <input type="hidden" id="fcScheduleType" value="${scheduleType}" />
+          <div id="fcDayBox" style="display:${scheduleType === 'date' ? 'block' : 'none'};">
+            <label class="field-label">毎月の引き落とし日（1〜31）</label><input type="number" id="fcDay" min="1" max="31" value="${dayVal}" />
+          </div>
+          <div id="fcWeekdayBox" style="display:${scheduleType === 'weekday' ? 'grid' : 'none'};grid-template-columns:1fr 1fr;gap:8px;">
+            <div><label class="field-label">第何週</label><select id="fcWeekOrdinal"><option value="1" ${weekOrd === '1' ? 'selected' : ''}>第1</option><option value="2" ${weekOrd === '2' ? 'selected' : ''}>第2</option><option value="3" ${weekOrd === '3' ? 'selected' : ''}>第3</option><option value="4" ${weekOrd === '4' ? 'selected' : ''}>第4</option><option value="5" ${weekOrd === '5' ? 'selected' : ''}>第5</option><option value="last" ${weekOrd === 'last' ? 'selected' : ''}>最終</option></select></div>
+            <div><label class="field-label">曜日</label><select id="fcWeekday"><option value="0" ${weekdayVal === 0 ? 'selected' : ''}>日曜</option><option value="1" ${weekdayVal === 1 ? 'selected' : ''}>月曜</option><option value="2" ${weekdayVal === 2 ? 'selected' : ''}>火曜</option><option value="3" ${weekdayVal === 3 ? 'selected' : ''}>水曜</option><option value="4" ${weekdayVal === 4 ? 'selected' : ''}>木曜</option><option value="5" ${weekdayVal === 5 ? 'selected' : ''}>金曜</option><option value="6" ${weekdayVal === 6 ? 'selected' : ''}>土曜</option></select></div>
+          </div>
+          <label class="field-label">支払い方法</label><select id="fcWallet">${state.wallets.map(w => `<option value="${escapeHtml(w.id)}" ${fc && w.id === fc.walletId ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('')}</select>
+          <label class="field-label">カテゴリ</label><select id="fcCat">${state.categories.map(c => `<option value="${escapeHtml(c.name)}" ${fc && c.name === fc.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select>
+          <label class="field-label">詳細メモ</label><textarea id="fcMemo" rows="2">${escapeHtml(fc ? fc.memo : '')}</textarea>
+          <label style="display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13px;"><input type="checkbox" id="fcActive" style="width:auto;margin:0;" ${!fc || fc.active ? 'checked' : ''} /> この固定費を有効にする</label>
+          <button class="btn btn-yellow" style="width:100%;" onclick="window.saveFixed('${escapeHtml(fc ? fc.id : '')}')">保存</button>
+        `);
+      };
+      window.setFcScheduleType = function (type, btn) {
+        document.getElementById('fcScheduleType').value = type;
+        document.querySelectorAll('#fcScheduleSeg button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('fcDayBox').style.display = type === 'date' ? 'block' : 'none';
+        document.getElementById('fcWeekdayBox').style.display = type === 'weekday' ? 'grid' : 'none';
+      };
+      window.saveFixed = function (id) {
+        const name = document.getElementById('fcName').value.trim();
+        if (!name) { showToast('名称を入力してください'); return; }
+        const existing = id ? state.fixedCosts.find(x => x.id === id) : null;
+        const ordRaw = document.getElementById('fcWeekOrdinal').value;
+        const item = {
+          id: id || 'f_' + Date.now(), name,
+          amount: Number(document.getElementById('fcAmount').value) || 0,
+          isVariable: document.getElementById('fcIsVariable').checked,
+          scheduleType: document.getElementById('fcScheduleType').value === 'weekday' ? 'weekday' : 'date',
+          day: Math.min(31, Math.max(1, Number(document.getElementById('fcDay').value) || 1)),
+          weekOrdinal: ordRaw === 'last' ? 'last' : Math.min(5, Math.max(1, Number(ordRaw) || 1)),
+          weekday: Math.min(6, Math.max(0, Number(document.getElementById('fcWeekday').value) || 0)),
+          walletId: document.getElementById('fcWallet').value,
+          category: document.getElementById('fcCat').value,
+          memo: document.getElementById('fcMemo').value.trim(),
+          active: document.getElementById('fcActive').checked,
+          lastApplied: existing ? (existing.lastApplied || '') : ''
+        };
+        if (id) state.fixedCosts = state.fixedCosts.map(x => x.id === id ? item : x);
+        else state.fixedCosts.push(item);
+        saveState(); closeModal(); showToast('固定費を保存しました'); render();
+      };
+      window.openConfirmVariableFixedModal = function (id) {
+        const fc = state.fixedCosts.find(x => x.id === id);
+        if (!fc) return;
+        openModal(`
+          <div class="panel-title"><span>変動固定費の確定</span><button class="btn btn-sm" onclick="window.closeModal()">閉じる</button></div>
+          <div style="font-size:14px;font-weight:900;margin-bottom:4px;">${escapeHtml(fc.name)}</div>
+          <label class="field-label">今月の実際の金額（円）</label><input type="number" id="vfAmount" value="${Number(fc.amount || 0)}" />
+          <label class="field-label">日付</label><input type="date" id="vfDate" value="${todayISO()}" />
+          <label class="field-label">支払い方法</label><select id="vfWallet">${state.wallets.map(w => `<option value="${escapeHtml(w.id)}" ${w.id === fc.walletId ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('')}</select>
+          <label class="field-label">カテゴリ</label><select id="vfCat">${state.categories.map(c => `<option value="${escapeHtml(c.name)}" ${c.name === fc.category ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select>
+          <button class="btn btn-orange" style="width:100%;padding:12px;" onclick="window.submitVariableFixed('${escapeHtml(fc.id)}')">確定・記録する</button>
+        `);
+      };
+      window.submitVariableFixed = function (id) {
+        const fc = state.fixedCosts.find(x => x.id === id);
+        if (!fc) return;
+        const amount = Number(document.getElementById('vfAmount').value);
+        if (!amount || amount <= 0) { showToast('金額を入力してください'); return; }
+        const now = new Date();
+        fc.lastApplied = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+        addTxInternal({ type: 'expense', amount, category: document.getElementById('vfCat').value, walletId: document.getElementById('vfWallet').value, tag: '変動固定費', memo: fc.name + '（確定）', date: document.getElementById('vfDate').value || todayISO() });
+        saveState(); closeModal(); showToast('確定しました'); render();
+      };
+      window.toggleFixedActive = function (id) { const fc = state.fixedCosts.find(x => x.id === id); if (fc) fc.active = !fc.active; saveState(); render(); };
+      window.deleteFixed = function (id) { state.fixedCosts = state.fixedCosts.filter(x => x.id !== id); saveState(); showToast('削除しました'); render(); };
+      window.addCategory = function () {
+        const name = document.getElementById('newCatName').value.trim();
+        if (!name) return;
+        state.categories.push({ name, budget: Number(document.getElementById('newCatBudget').value) || 0 });
+        saveState(); showToast('追加しました'); render();
+      };
+      window.openCatEditModal = function (idx) {
+        const c = state.categories[idx];
+        if (!c) return;
+        openModal(`
+          <div class="panel-title"><span>カテゴリ編集</span><button class="btn btn-sm" onclick="window.closeModal()">閉じる</button></div>
+          <label class="field-label">カテゴリ名</label><input type="text" id="editCatName" value="${escapeHtml(c.name)}" />
+          <label class="field-label">月予算</label><input type="number" id="editCatBudget" value="${Number(c.budget || 0)}" />
+          <div style="display:flex;gap:8px;"><button class="btn btn-danger" onclick="window.deleteCategory(${idx})">削除</button><button class="btn btn-yellow" style="flex:1;" onclick="window.saveCategory(${idx})">保存</button></div>
+        `);
+      };
+      window.saveCategory = function (idx) {
+        const name = document.getElementById('editCatName').value.trim();
+        if (!name) return;
+        state.categories[idx] = { name, budget: Number(document.getElementById('editCatBudget').value) || 0 };
+        saveState(); closeModal(); render();
+      };
+      window.deleteCategory = function (idx) {
+        if (state.categories.length <= 1) { showMsg('削除不可', '最低1つのカテゴリが必要です。'); return; }
+        state.categories.splice(idx, 1); saveState(); closeModal(); render();
+      };
+      window.addScheduledBill = function () {
+        const date = document.getElementById('billDate').value.trim();
+        const wallet = document.getElementById('billWallet').value.trim();
+        const amount = Number(document.getElementById('billAmount').value) || 0;
+        if (!date || !wallet || amount <= 0) return;
+        state.scheduledBills.push({ id: 'b_' + Date.now(), date, wallet, amount, paid: false });
+        saveState(); render();
+      };
+      window.deleteScheduledBill = function (id) { state.scheduledBills = state.scheduledBills.filter(b => b.id !== id); saveState(); render(); };
+      window.saveWalletBalance = function (id) {
+        const w = state.wallets.find(x => x.id === id);
+        if (!w) return;
+        w.balance = Number(document.getElementById('wallet_' + id).value) || 0;
+        saveState(); showToast(w.name + ' を更新しました'); render();
+      };
+      window.exportBackupJSON = function () {
+        try {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'zzz-kakeibo-backup-' + todayISO() + '.json';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+          showToast('バックアップを保存しました');
+        } catch (e) { showMsg('エラー', '作成に失敗しました。'); }
+      };
+      window.importBackupJSON = function (event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            state = sanitizeState(JSON.parse(String(reader.result || '')));
+            saveState(); showToast('復元しました'); render();
+          } catch (e) { showMsg('復元エラー', 'JSON形式が正しくありません。'); }
+        };
+        reader.readAsText(file);
+      };
+      window.confirmResetAll = function () {
+        showConfirm('すべてのデータを初期残高・初期設定にリセットしますか？', function () {
+          state = clone(DEFAULT_STATE); saveState(); showToast('リセットしました'); render();
+        });
+      };
+
+      // Expose bridge for optional background Cloud Sync
+      window._ZZZ_BRIDGE = {
+        getState: () => state,
+        applyCloudState: (newState) => {
+          state = sanitizeState(newState);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          saveIDB(state);
+          lastSaveText = 'クラウド同期済';
+          lastSaveOk = true;
+          render();
+        },
+        setStatus: (text, ok) => { lastSaveText = text; lastSaveOk = ok; updateSaveBadge(); },
+        setCloudSyncHook: (fn) => { cloudSyncHook = fn; }
+      };
+
+      // 1. IMMEDIATE synchronous render (never blank/dark!)
+      applyFixedCostsIfDue();
+      render();
+
+      // 2. Background IndexedDB hydrate (only if localStorage was empty)
+      try {
+        if (!localStorage.getItem(STORAGE_KEY)) {
+          loadIDBAsync(function (idbState) {
+            state = idbState;
+            lastSaveText = 'IDB復元済';
+            lastSaveOk = true;
+            render();
+          });
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Optional Background Cloud Sync (completely isolated so failures NEVER break UI) -->
+  <script type="module">
+    (async () => {
+      const bridge = window._ZZZ_BRIDGE;
+      if (!bridge || typeof __firebase_config === 'undefined' || !__firebase_config) return;
+      try {
+        const [{ initializeApp }, { getAuth, signInAnonymously, signInWithCustomToken }, { getFirestore, doc, getDoc, setDoc, onSnapshot }] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+        ]);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'zzz-kakeibo-default';
+        const app = initializeApp(JSON.parse(__firebase_config));
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        const user = auth.currentUser;
+        if (!user) return;
+        const ref = doc(db, 'artifacts', appId, 'users', user.uid, 'kakeibo', 'main');
+        let suppress = false;
+        const snap = await getDoc(ref);
+        if (snap.exists() && snap.data().payload) {
+          bridge.applyCloudState(JSON.parse(snap.data().payload));
+        } else {
+          await setDoc(ref, { payload: JSON.stringify(bridge.getState()), updatedAt: Date.now() }, { merge: true });
+          bridge.setStatus('クラウド同期済', true);
+        }
+        bridge.setCloudSyncHook(async (s) => {
+          try {
+            suppress = true;
+            await setDoc(ref, { payload: JSON.stringify(s), updatedAt: Date.now() }, { merge: true });
+            bridge.setStatus('クラウド同期済', true);
+          } catch (e) {}
+        });
+        onSnapshot(ref, (docSnap) => {
+          if (suppress) { suppress = false; return; }
+          if (docSnap.exists() && docSnap.data().payload) {
+            try { bridge.applyCloudState(JSON.parse(docSnap.data().payload)); } catch (e) {}
+          }
+        }, () => {});
+      } catch (e) {
+        // Silently stay on localStorage/IndexedDB fallback
+      }
+    })();
+  </script>
+</body>
+</html>
