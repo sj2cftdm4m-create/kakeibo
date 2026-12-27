@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="家計簿 2027" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icon.png" />
-  <link rel="icon" type="image/png" href="IMG_9939.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./IMG_9939.png" />
+  <link rel="icon" type="image/png" href="./IMG_9939.png" />
   <title>家計簿 PWA (2027)</title>
   <style>
     :root {
@@ -95,6 +95,11 @@
     }
     .legend-chip.active { border-color: var(--accent); font-weight: 700; }
     .swatch { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+    .combo-wrap {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px; overflow-x: auto;
+    }
+    .combo-svg { width: 100%; min-width: 520px; height: 190px; display: block; }
     .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: var(--surface-2); border: 1px solid var(--border); }
     .pill.warn { border-color: rgba(249,115,22,0.5); color: #fdba74; }
     .pill.ok { border-color: rgba(34,197,94,0.5); color: #86efac; }
@@ -149,9 +154,9 @@
 <body>
   <header>
     <div class="brand">
-      <img src="./icon.png" alt="アイコン" onerror="this.style.display='none'" />
+      <img src="./IMG_9939.png" alt="アイコン" onerror="this.style.display='none'" />
       <div>
-        <div class="brand-title">家計簿 2027 <span class="pill" style="margin-left:4px;">v2.3</span></div>
+        <div class="brand-title">家計簿 2027 <span class="pill" style="margin-left:4px;">v2.4</span></div>
         <div class="brand-sub" id="backupStatus">バックアップ確認中</div>
       </div>
     </div>
@@ -303,8 +308,8 @@
         background_color: '#0f1115',
         theme_color: '#0f1115',
         icons: [
-          { src: './icon.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: './icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' }
+          { src: './IMG_9939.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: './IMG_9939.png', sizes: '512x512', type: 'image/png', purpose: 'any' }
         ]
       };
       const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
@@ -314,7 +319,7 @@
       document.head.appendChild(link);
     })();
 
-    const STORAGE_KEY = 'kakeibo_2027_v2_3';
+    const STORAGE_KEY = 'kakeibo_2027_v2_4';
     const BACKUP_KEY = 'kakeibo_2027_last_backup';
     const CREDIT_ACCOUNTS = ['PayPayクレジット', 'Amazonマスター', '三井住友VISA(NL)', 'Olive'];
     const ALL_ACCOUNTS = [
@@ -419,10 +424,10 @@
     let state = loadState();
     let undoStack = [];
     let currentTab = 'home';
-    // false = 閉じている（表示は「開く ▾」）、true = 開いている（表示は「閉じる ▴」）
     let collapse = {
       balances: false,
       bills: false,
+      historyTrend: true,
       historyChart: true,
       historySummary: false,
       historyList: false,
@@ -486,6 +491,18 @@
       const afterBills = assets - unpaid;
       const afterSavings = afterBills - (Number(state.savingsGoalMonthly) || 0);
       return { assets, unpaid, afterBills, afterSavings };
+    }
+
+    function getAllAvailableMonths() {
+      const set = new Set([
+        '2026-01','2026-02','2026-03','2026-04','2026-05','2026-06',
+        '2026-07','2026-08','2026-09','2026-10','2026-11','2026-12',
+        '2027-01','2027-02','2027-03','2027-04','2027-05','2027-06',
+        '2027-07','2027-08','2027-09','2027-10','2027-11','2027-12'
+      ]);
+      state.transactions.forEach(t => { if (t.date && t.date.length >= 7) set.add(t.date.slice(0, 7)); });
+      state.plannedItems.forEach(p => { if (p.month) set.add(p.month); });
+      return Array.from(set).sort();
     }
 
     function render() {
@@ -571,10 +588,82 @@
         .reduce((s, t) => s + t.amount, 0);
     }
 
+    function monthExpenseSum(ym) {
+      return state.transactions
+        .filter(t => t.type === 'expense' && t.date.startsWith(ym))
+        .reduce((s, t) => s + t.amount, 0);
+    }
+
+    function renderYearlyComboSvg(yearStr) {
+      const months = Array.from({ length: 12 }, (_, i) => `${yearStr}-${String(i + 1).padStart(2, '0')}`);
+      const values = months.map(m => monthExpenseSum(m));
+      let running = 0;
+      const cumValues = values.map(v => (running += v));
+      const maxBar = Math.max(state.budgetMonthly, ...values, 1);
+      const maxLine = Math.max(...cumValues, 1);
+
+      const width = 560, height = 185, padL = 12, padR = 12, padT = 18, padB = 28;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+      const step = plotW / 12;
+
+      const barsHtml = months.map((m, i) => {
+        const v = values[i];
+        const bh = Math.round((v / maxBar) * plotH);
+        const x = padL + i * step + step * 0.18;
+        const bw = step * 0.64;
+        const y = padT + (plotH - bh);
+        const isSel = historyMonth === m;
+        const fill = v > state.budgetMonthly ? '#ef4444' : (isSel ? '#facc15' : '#38bdf8');
+        return `
+          <rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="3" fill="${fill}" opacity="${v ? 0.9 : 0.25}" onclick="historyMonth='${m}';render();" style="cursor:pointer;" />
+          <text x="${padL + i * step + step * 0.5}" y="${height - 8}" text-anchor="middle" fill="${isSel ? '#facc15' : '#9aa3b2'}" font-size="10">${i + 1}月</text>
+        `;
+      }).join('');
+
+      const pts = cumValues.map((cv, i) => {
+        const x = padL + i * step + step * 0.5;
+        const y = padT + (plotH - (cv / maxLine) * plotH);
+        return `${x},${y}`;
+      });
+      const lineHtml = `
+        <polyline fill="none" stroke="#22c55e" stroke-width="2.2" points="${pts.join(' ')}" />
+        ${cumValues.map((cv, i) => {
+          const [x, y] = pts[i].split(',');
+          return `<circle cx="${x}" cy="${y}" r="3" fill="#22c55e" />`;
+        }).join('')}
+      `;
+
+      const budgetY = padT + (plotH - Math.min(1, state.budgetMonthly / maxBar) * plotH);
+      const budgetLine = `<line x1="${padL}" y1="${budgetY}" x2="${width - padR}" y2="${budgetY}" stroke="#f97316" stroke-dasharray="4 3" stroke-width="1.2" />`;
+
+      return `
+        <div class="combo-wrap">
+          <svg class="combo-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${yearStr}年 支出推移グラフ">
+            ${budgetLine}
+            ${barsHtml}
+            ${lineHtml}
+          </svg>
+          <div class="legend-grid" style="margin-top:4px;">
+            <span class="legend-chip"><span class="swatch" style="background:#38bdf8;"></span>月次支出</span>
+            <span class="legend-chip"><span class="swatch" style="background:#ef4444;"></span>予算超過</span>
+            <span class="legend-chip"><span class="swatch" style="background:#f97316;"></span>月予算(${yen(state.budgetMonthly)})</span>
+            <span class="legend-chip"><span class="swatch" style="background:#22c55e;"></span>年間累計(${yen(running)})</span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderHistory() {
+      const yf = document.getElementById('yearFilter').value;
+      const trendYear = yf === '2026' ? '2026' : '2027';
+      const allMonths = getAllAvailableMonths();
+      if (!allMonths.includes(historyMonth)) historyMonth = allMonths[allMonths.length - 1] || '2026-12';
+
       const ym = historyMonth;
-      const prevYm = ym === '2027-01' ? '2026-12' : '2026-11';
-      const lastYearYm = ym.startsWith('2027-') ? '2026-' + ym.slice(5) : null;
+      const idx = allMonths.indexOf(ym);
+      const prevYm = idx > 0 ? allMonths[idx - 1] : null;
+      const lastYearYm = `${Number(ym.slice(0, 4)) - 1}${ym.slice(4)}`;
 
       const mTx = state.transactions.filter(t => t.date.startsWith(ym));
       const expTotal = mTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
@@ -587,7 +676,6 @@
       const q = searchQuery.trim().toLowerCase();
       const filtered = state.transactions
         .filter(t => {
-          const yf = document.getElementById('yearFilter').value;
           const yearOk = yf === 'ALL' || t.date.startsWith(yf + '-');
           if (!yearOk) return false;
           if (!q) return true;
@@ -605,16 +693,16 @@
       if (selectedChartCat) {
         const catObj = state.categories.find(c => c.name === selectedChartCat) || { budget: 20000 };
         const cur = catSum(ym, selectedChartCat);
-        const prev = catSum(prevYm, selectedChartCat);
-        const ly = lastYearYm ? catSum(lastYearYm, selectedChartCat) : 0;
+        const prev = prevYm ? catSum(prevYm, selectedChartCat) : 0;
+        const ly = catSum(lastYearYm, selectedChartCat);
         const avg = Math.round(state.categories.reduce((s, c) => s + catSum(ym, c.name), 0) / Math.max(1, state.categories.length));
         const pct = (a, b) => b ? Math.round((a / b) * 100) + '%' : '比較なし';
         compareHtml = `
           <div class="tile">
             <div class="card-title"><span>${selectedChartCat} 比較比率</span><span class="muted">予算 ${yen(catObj.budget)}</span></div>
             <div class="grid-2">
-              <div class="muted">前月比: <strong>${pct(cur, prev)}</strong> (${yen(prev)})</div>
-              <div class="muted">前年比: <strong>${lastYearYm ? pct(cur, ly) : 'データなし'}</strong></div>
+              <div class="muted">前月比: <strong>${prevYm ? pct(cur, prev) : '比較なし'}</strong> (${yen(prev)})</div>
+              <div class="muted">前年比: <strong>${ly ? pct(cur, ly) : 'データなし'}</strong></div>
               <div class="muted">目標比: <strong>${pct(cur, catObj.budget)}</strong> (${yen(catObj.budget)})</div>
               <div class="muted">平均比: <strong>${pct(cur, avg)}</strong> (${yen(avg)})</div>
             </div>
@@ -623,6 +711,17 @@
       }
 
       return `
+        <button class="acc-header" onclick="toggleCollapse('historyTrend')">
+          <span>1年間の推移（縦棒＋折れ線・${trendYear}年）</span>
+          <span>${accLabel(collapse.historyTrend)}</span>
+        </button>
+        ${collapse.historyTrend ? `
+          <div class="card">
+            <div class="muted">棒をタップすると下の支出内訳・比較がその月に連動します。</div>
+            ${renderYearlyComboSvg(trendYear)}
+          </div>
+        ` : ''}
+
         <button class="acc-header" onclick="toggleCollapse('historyChart')">
           <span>月別 積み上げ棒グラフ（${ym}）</span>
           <span>${accLabel(collapse.historyChart)}</span>
@@ -631,8 +730,8 @@
           <div class="card">
             <div class="card-title">
               <span>${overBudget ? '⚠️ 予算超過中' : '支出内訳（色別）'} ${yen(expTotal)} / ${yen(state.budgetMonthly)}</span>
-              <select onchange="historyMonth=this.value;render();">
-                ${['2026-12','2027-01','2027-02'].map(m => `<option ${historyMonth===m?'selected':''}>${m}</option>`).join('')}
+              <select aria-label="支出内訳の対象月" onchange="historyMonth=this.value;render();">
+                ${allMonths.map(m => `<option ${historyMonth===m?'selected':''}>${m}</option>`).join('')}
               </select>
             </div>
             <div class="stacked-bar" title="色を押すと比較できます">
