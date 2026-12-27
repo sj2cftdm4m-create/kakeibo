@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="家計簿 2027" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icon.png" />
-  <link rel="icon" type="image/png" href="IMG_9939.png" />
+  <link rel="icon" type="image/png" href="./icon.png" />
   <title>家計簿 PWA (2027)</title>
   <style>
     :root {
@@ -81,6 +81,20 @@
     .tile-val { font-size: 16px; font-weight: 700; margin-top: 3px; }
     .bar { height: 9px; background: #2c3342; border-radius: 999px; overflow: hidden; }
     .bar > div { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .stacked-bar {
+      height: 28px; width: 100%; display: flex; border-radius: 10px; overflow: hidden;
+      background: #2c3342; border: 1px solid var(--border);
+    }
+    .stacked-seg { height: 100%; cursor: pointer; transition: opacity 0.2s ease; }
+    .stacked-seg.dim { opacity: 0.35; }
+    .legend-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .legend-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px;
+      border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 11px; cursor: pointer;
+    }
+    .legend-chip.active { border-color: var(--accent); font-weight: 700; }
+    .swatch { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
     .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: var(--surface-2); border: 1px solid var(--border); }
     .pill.warn { border-color: rgba(249,115,22,0.5); color: #fdba74; }
     .pill.ok { border-color: rgba(34,197,94,0.5); color: #86efac; }
@@ -92,12 +106,6 @@
     .amt-neg { color: var(--red); font-weight: 700; }
     .amt-warn { color: var(--orange); font-weight: 700; }
     .row-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .chart-row {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
-      padding: 10px; display: flex; flex-direction: column; gap: 6px; cursor: pointer;
-    }
-    .chart-row.selected { border-color: var(--accent); }
-    .chart-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
     .month-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     nav.bottom {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
@@ -143,7 +151,7 @@
     <div class="brand">
       <img src="./icon.png" alt="アイコン" onerror="this.style.display='none'" />
       <div>
-        <div class="brand-title">家計簿 2027 <span class="pill" style="margin-left:4px;">v2.2</span></div>
+        <div class="brand-title">家計簿 2027 <span class="pill" style="margin-left:4px;">v2.3</span></div>
         <div class="brand-sub" id="backupStatus">バックアップ確認中</div>
       </div>
     </div>
@@ -306,7 +314,7 @@
       document.head.appendChild(link);
     })();
 
-    const STORAGE_KEY = 'kakeibo_2027_v2_2';
+    const STORAGE_KEY = 'kakeibo_2027_v2_3';
     const BACKUP_KEY = 'kakeibo_2027_last_backup';
     const CREDIT_ACCOUNTS = ['PayPayクレジット', 'Amazonマスター', '三井住友VISA(NL)', 'Olive'];
     const ALL_ACCOUNTS = [
@@ -383,7 +391,7 @@
         { id: 'b7', date: '2027-01-27', account: 'PayPay', amount: 6736, paid: true, adjustedDiff: 0 }
       ],
       savingsGoals: [
-        { id: 'g1', purpose: 'ヒゲ脱毛', target: 111800, saved: 30000, open: true },
+        { id: 'g1', purpose: 'ヒゲ脱毛', target: 111800, saved: 30000, open: false },
         { id: 'g2', purpose: '全身脱毛', target: 362800, saved: 0, open: false },
         { id: 'g3', purpose: '棚・部屋環境', target: 20000, saved: 10000, open: false }
       ],
@@ -411,12 +419,19 @@
     let state = loadState();
     let undoStack = [];
     let currentTab = 'home';
+    // false = 閉じている（表示は「開く ▾」）、true = 開いている（表示は「閉じる ▴」）
     let collapse = {
-      balances: false, bills: false,
-      historySummary: false, planOverview: true, planItems: true, fixedCosts: false
+      balances: false,
+      bills: false,
+      historyChart: true,
+      historySummary: false,
+      historyList: false,
+      planOverview: false,
+      planItems: true,
+      fixedCosts: false
     };
     let historyMonth = '2026-12';
-    let selectedChartCat = null;
+    let selectedChartCat = '食費';
     let drillMonth = null;
     let drillCategory = null;
     let searchQuery = '';
@@ -424,6 +439,10 @@
     let planMonthIdx = 2; // 2027-01
     let activeReconBillId = null;
     let touchStartX = 0;
+
+    function accLabel(isOpen) {
+      return isOpen ? '閉じる ▴' : '開く ▾';
+    }
 
     function loadState() {
       try {
@@ -508,7 +527,7 @@
 
         <button class="acc-header" onclick="toggleCollapse('balances')">
           <span>支払い方法・残高</span>
-          <span>${collapse.balances ? '開く ▾' : '閉じる ▴'}</span>
+          <span>${accLabel(collapse.balances)}</span>
         </button>
         ${collapse.balances ? `
           <div class="acc-body">
@@ -525,7 +544,7 @@
 
         <button class="acc-header" onclick="toggleCollapse('bills')">
           <span>引き落とし予定（未払 ${yen(unpaid)}）</span>
-          <span>${collapse.bills ? '開く ▾' : '閉じる ▴'}</span>
+          <span>${accLabel(collapse.bills)}</span>
         </button>
         ${collapse.bills ? `
           <div class="acc-body">
@@ -576,6 +595,12 @@
         })
         .sort((a, b) => sortDesc ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
 
+      const segs = state.categories
+        .map(c => ({ name: c.name, budget: c.budget, val: catSum(ym, c.name), color: CAT_COLORS[c.name] || '#94a3b8' }))
+        .filter(s => s.val > 0);
+      const segTotal = segs.reduce((s, x) => s + x.val, 0);
+      const overBudget = expTotal > state.budgetMonthly;
+
       let compareHtml = '';
       if (selectedChartCat) {
         const catObj = state.categories.find(c => c.name === selectedChartCat) || { budget: 20000 };
@@ -586,7 +611,7 @@
         const pct = (a, b) => b ? Math.round((a / b) * 100) + '%' : '比較なし';
         compareHtml = `
           <div class="tile">
-            <div class="card-title"><span>${selectedChartCat} 比較比率</span><button onclick="selectedChartCat=null;render();">閉じる</button></div>
+            <div class="card-title"><span>${selectedChartCat} 比較比率</span><span class="muted">予算 ${yen(catObj.budget)}</span></div>
             <div class="grid-2">
               <div class="muted">前月比: <strong>${pct(cur, prev)}</strong> (${yen(prev)})</div>
               <div class="muted">前年比: <strong>${lastYearYm ? pct(cur, ly) : 'データなし'}</strong></div>
@@ -598,34 +623,45 @@
       }
 
       return `
-        <div class="card">
-          <div class="card-title">
-            <span>項目別 支出棒グラフ</span>
-            <select onchange="historyMonth=this.value;render();">
-              ${['2026-12','2027-01','2027-02'].map(m => `<option ${historyMonth===m?'selected':''}>${m}</option>`).join('')}
-            </select>
+        <button class="acc-header" onclick="toggleCollapse('historyChart')">
+          <span>月別 積み上げ棒グラフ（${ym}）</span>
+          <span>${accLabel(collapse.historyChart)}</span>
+        </button>
+        ${collapse.historyChart ? `
+          <div class="card">
+            <div class="card-title">
+              <span>${overBudget ? '⚠️ 予算超過中' : '支出内訳（色別）'} ${yen(expTotal)} / ${yen(state.budgetMonthly)}</span>
+              <select onchange="historyMonth=this.value;render();">
+                ${['2026-12','2027-01','2027-02'].map(m => `<option ${historyMonth===m?'selected':''}>${m}</option>`).join('')}
+              </select>
+            </div>
+            <div class="stacked-bar" title="色を押すと比較できます">
+              ${segs.length ? segs.map(s => {
+                const w = Math.max(4, (s.val / Math.max(1, segTotal)) * 100);
+                const dim = selectedChartCat && selectedChartCat !== s.name ? 'dim' : '';
+                return `<div class="stacked-seg ${dim}" style="width:${w}%;background:${s.color};" onclick="selectedChartCat='${s.name}';render();"></div>`;
+              }).join('') : '<div class="muted" style="padding:5px 10px;">この月の支出データなし</div>'}
+            </div>
+            <div class="legend-grid">
+              ${state.categories.map(c => {
+                const val = catSum(ym, c.name);
+                const color = CAT_COLORS[c.name] || '#94a3b8';
+                const active = selectedChartCat === c.name ? 'active' : '';
+                return `
+                  <button class="legend-chip ${active}" onclick="selectedChartCat='${c.name}';render();">
+                    <span class="swatch" style="background:${color};"></span>
+                    <span>${c.name} ${yen(val)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            ${compareHtml}
           </div>
-          ${state.categories.map(c => {
-            const val = catSum(ym, c.name);
-            const over = val > c.budget;
-            const ratio = Math.min(100, Math.round((val / Math.max(1, c.budget)) * 100));
-            const color = over ? 'var(--red)' : (CAT_COLORS[c.name] || 'var(--blue)');
-            return `
-              <div class="chart-row ${selectedChartCat===c.name?'selected':''}" onclick="selectedChartCat='${c.name}';render();">
-                <div class="chart-top">
-                  <span>${c.name}</span>
-                  <span style="color:${over?'var(--red)':'var(--text)'}">${yen(val)} / ${yen(c.budget)} ${over?'⚠️':''}</span>
-                </div>
-                <div class="bar"><div style="width:${ratio}%;background:${color};"></div></div>
-              </div>
-            `;
-          }).join('')}
-          ${compareHtml}
-        </div>
+        ` : ''}
 
         <button class="acc-header" onclick="toggleCollapse('historySummary')">
           <span>今月の収支の詳細（${ym}）</span>
-          <span>${collapse.historySummary ? '開く ▾' : '閉じる ▴'}</span>
+          <span>${accLabel(collapse.historySummary)}</span>
         </button>
         ${collapse.historySummary ? `
           <div class="acc-body">
@@ -645,14 +681,20 @@
           </div>
         ` : ''}
 
-        <div class="card">
-          <div class="card-title">
-            <span>タグ・メモ検索＆履歴（利用日順）</span>
-            <button onclick="sortDesc=!sortDesc;render();">${sortDesc?'新しい順':'古い順'}</button>
+        <button class="acc-header" onclick="toggleCollapse('historyList')">
+          <span>タグ・メモ検索＆履歴（利用日順）</span>
+          <span>${accLabel(collapse.historyList)}</span>
+        </button>
+        ${collapse.historyList ? `
+          <div class="card">
+            <div class="card-title">
+              <span>全履歴検索</span>
+              <button onclick="sortDesc=!sortDesc;render();">${sortDesc?'新しい順':'古い順'}</button>
+            </div>
+            <input type="search" placeholder="#タグ や メモ で検索" value="${searchQuery}" oninput="searchQuery=this.value;render();" />
+            ${renderDrillSection(filtered)}
           </div>
-          <input type="search" placeholder="#タグ や メモ で検索" value="${searchQuery}" oninput="searchQuery=this.value;render();" />
-          ${renderDrillSection(filtered)}
-        </div>
+        ` : ''}
       `;
     }
 
@@ -705,7 +747,7 @@
       return `
         <button class="acc-header" onclick="toggleCollapse('planOverview')">
           <span>${ym} 使いそうな見込み・手元残高</span>
-          <span>${collapse.planOverview ? '開く ▾' : '閉じる ▴'}</span>
+          <span>${accLabel(collapse.planOverview)}</span>
         </button>
         ${collapse.planOverview ? `
           <div class="acc-body">
@@ -724,7 +766,7 @@
           </div>
           <button class="acc-header" onclick="toggleCollapse('planItems')">
             <span>予定一覧（未設定を最上部・日付順）</span>
-            <span>${collapse.planItems ? '開く ▾' : '閉じる ▴'}</span>
+            <span>${accLabel(collapse.planItems)}</span>
           </button>
           ${collapse.planItems ? `
             <div class="acc-body">
@@ -756,7 +798,7 @@
 
         <button class="acc-header" onclick="toggleCollapse('fixedCosts')">
           <span>固定費（${yen(fixedSum)}/月）</span>
-          <span>${collapse.fixedCosts ? '開く ▾' : '閉じる ▴'}</span>
+          <span>${accLabel(collapse.fixedCosts)}</span>
         </button>
         ${collapse.fixedCosts ? `
           <div class="acc-body">
@@ -795,7 +837,7 @@
               <div class="card" style="padding:10px;background:var(--surface-2);">
                 <div class="card-title" onclick="toggleGoal('${g.id}')" style="cursor:pointer;">
                   <span>${g.purpose}</span>
-                  <span class="pill ok">${pct}%</span>
+                  <span class="pill ok">${pct}% · ${accLabel(g.open)}</span>
                 </div>
                 <div class="bar"><div style="width:${pct}%;background:var(--green);"></div></div>
                 ${g.open ? `
