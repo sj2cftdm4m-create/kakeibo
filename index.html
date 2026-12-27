@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="家計簿 2027" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./IMG_9939.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon.png" />
   <link rel="icon" type="image/png" href="./icon.png" />
   <title>家計簿 PWA (2027)</title>
   <style>
@@ -66,15 +66,21 @@
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
     }
+    .acc-header {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 13px 14px; display: flex; justify-content: space-between;
+      align-items: center; gap: 10px; font-weight: 700; font-size: 14px;
+    }
+    .acc-body { display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
     .card-title { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .muted { color: var(--muted); font-size: 12px; }
-    .kpi-big { font-size: 30px; font-weight: 800; color: var(--green); letter-spacing: -0.02em; }
+    .kpi-big { font-size: 32px; font-weight: 800; color: var(--green); letter-spacing: -0.02em; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
     .tile-label { font-size: 11px; color: var(--muted); }
     .tile-val { font-size: 16px; font-weight: 700; margin-top: 3px; }
-    .bar { height: 8px; background: #2c3342; border-radius: 999px; overflow: hidden; }
-    .bar > div { height: 100%; background: var(--green); }
+    .bar { height: 9px; background: #2c3342; border-radius: 999px; overflow: hidden; }
+    .bar > div { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
     .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: var(--surface-2); border: 1px solid var(--border); }
     .pill.warn { border-color: rgba(249,115,22,0.5); color: #fdba74; }
     .pill.ok { border-color: rgba(34,197,94,0.5); color: #86efac; }
@@ -86,6 +92,13 @@
     .amt-neg { color: var(--red); font-weight: 700; }
     .amt-warn { color: var(--orange); font-weight: 700; }
     .row-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .chart-row {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; display: flex; flex-direction: column; gap: 6px; cursor: pointer;
+    }
+    .chart-row.selected { border-color: var(--accent); }
+    .chart-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
+    .month-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     nav.bottom {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
       background: rgba(15,17,21,0.96); backdrop-filter: blur(12px);
@@ -130,7 +143,7 @@
     <div class="brand">
       <img src="./icon.png" alt="アイコン" onerror="this.style.display='none'" />
       <div>
-        <div class="brand-title">家計簿 2027 <span class="pill" style="margin-left:4px;">v2.1</span></div>
+        <div class="brand-title">家計簿 2027 <span class="pill" style="margin-left:4px;">v2.2</span></div>
         <div class="brand-sub" id="backupStatus">バックアップ確認中</div>
       </div>
     </div>
@@ -140,6 +153,7 @@
         <option value="2026" selected>2026年</option>
         <option value="2027">2027年</option>
       </select>
+      <button onclick="openModal('toolsModal')">控え・設定</button>
       <button id="undoBtn" title="直前の操作を戻す">Undo</button>
     </div>
   </header>
@@ -151,9 +165,10 @@
     <button data-tab="history"><span>📜</span><span>履歴</span></button>
     <button data-tab="add" class="fab" aria-label="記録を追加">＋</button>
     <button data-tab="plan"><span>📅</span><span>予定表</span></button>
-    <button data-tab="settings"><span>⚙️</span><span>設定</span></button>
+    <button data-tab="savings"><span>🐷</span><span>貯金</span></button>
   </nav>
 
+  <!-- 記録追加モーダル（＋） -->
   <div class="modal-backdrop" id="txModal">
     <div class="modal">
       <div class="card-title">
@@ -215,6 +230,7 @@
     </div>
   </div>
 
+  <!-- 引き落とし当日 調整ポップアップ -->
   <div class="modal-backdrop" id="reconModal">
     <div class="modal">
       <div class="card-title">
@@ -240,6 +256,34 @@
     </div>
   </div>
 
+  <!-- 控え・設定モーダル -->
+  <div class="modal-backdrop" id="toolsModal">
+    <div class="modal">
+      <div class="card-title">
+        <span>⚙️ バックアップ・設定</span>
+        <button onclick="closeModal('toolsModal')">閉じる</button>
+      </div>
+      <div class="field">
+        <label>デフォルト支払い方法</label>
+        <select id="toolDefaultAccount" onchange="state.defaultAccount=this.value;persistState(true);">
+          <option>Olive</option><option>三井住友銀行</option><option>PayPay</option><option>現金</option>
+          <option>Amazonギフト残高</option><option>Suica</option><option>Vポイント</option>
+          <option>PayPayクレジット</option><option>Amazonマスター</option><option>三井住友VISA(NL)</option>
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>月収見込み</label><input type="number" id="toolIncome" onchange="state.expectedMonthlyIncome=Number(this.value)||0;persistState(true);" /></div>
+        <div class="field"><label>月間予算</label><input type="number" id="toolBudget" onchange="state.budgetMonthly=Number(this.value)||0;persistState(true);" /></div>
+      </div>
+      <div class="row-actions">
+        <button class="primary" onclick="exportJson()">JSON書き出し</button>
+        <label class="pill" style="padding:8px 12px;cursor:pointer;">JSON読み込み<input type="file" accept="application/json" style="display:none;" onchange="importJson(event)" /></label>
+        <button onclick="migrateFromV1()">旧v1データ取込</button>
+        <button class="danger" onclick="resetDefault()">初期データに戻す</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function attachManifest() {
       const manifest = {
@@ -262,7 +306,7 @@
       document.head.appendChild(link);
     })();
 
-    const STORAGE_KEY = 'kakeibo_2027_v2_1';
+    const STORAGE_KEY = 'kakeibo_2027_v2_2';
     const BACKUP_KEY = 'kakeibo_2027_last_backup';
     const CREDIT_ACCOUNTS = ['PayPayクレジット', 'Amazonマスター', '三井住友VISA(NL)', 'Olive'];
     const ALL_ACCOUNTS = [
@@ -270,24 +314,28 @@
       'Suica', 'Vポイント', 'PayPayクレジット', 'Amazonマスター',
       '三井住友VISA(NL)', 'Olive'
     ];
-
+    const CAT_COLORS = {
+      '食費': '#22c55e',
+      '趣味': '#a855f7',
+      '交通費': '#38bdf8',
+      '交際費': '#f97316',
+      '自己投資': '#eab308',
+      '固定費': '#ef4444',
+      'その他': '#94a3b8'
+    };
     const HOLIDAYS = new Set([
       '2026-01-01','2026-01-12','2026-02-11','2026-02-23','2026-03-20','2026-04-29','2026-05-03','2026-05-04','2026-05-05','2026-05-06','2026-07-20','2026-08-11','2026-09-21','2026-09-22','2026-09-23','2026-10-12','2026-11-03','2026-11-23',
-      '2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22','2027-04-29','2027-05-03','2027-05-04','2027-05-05','2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23',
-      '2028-01-01','2028-01-10','2028-02-11','2028-02-23','2028-03-20','2028-04-29','2028-05-03','2028-05-04','2028-05-05','2028-07-17','2028-08-11','2028-09-18','2028-09-22','2028-10-09','2028-11-03','2028-11-23'
+      '2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22','2027-04-29','2027-05-03','2027-05-04','2027-05-05','2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23'
     ]);
 
+    const MONTHS = ['2026-11','2026-12','2027-01','2027-02','2027-03','2027-04','2027-05','2027-06','2027-07'];
+
     function fmtDate(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     }
     function nextBusinessDay(dateStr) {
       const d = new Date(dateStr + 'T00:00:00');
-      while (d.getDay() === 0 || d.getDay() === 6 || HOLIDAYS.has(fmtDate(d))) {
-        d.setDate(d.getDate() + 1);
-      }
+      while (d.getDay() === 0 || d.getDay() === 6 || HOLIDAYS.has(fmtDate(d))) d.setDate(d.getDate() + 1);
       return fmtDate(d);
     }
     function calcBillingDate(account, txDateStr) {
@@ -308,23 +356,12 @@
       savingsGoalMonthly: 30000,
       expectedMonthlyIncome: 250000,
       balances: {
-        '三井住友銀行': 503050,
-        'PayPay': 30378,
-        '現金': 63003,
-        'Amazonギフト残高': 17600,
-        'Suica': 1289,
-        'Vポイント': 1668,
-        '三井住友VISA(NL)': 14065,
-        'Amazonマスター': 300,
-        'Olive': 7642
+        '三井住友銀行': 503050, 'PayPay': 30378, '現金': 63003, 'Amazonギフト残高': 17600,
+        'Suica': 1289, 'Vポイント': 1668, '三井住友VISA(NL)': 14065, 'Amazonマスター': 300, 'Olive': 7642
       },
       categories: [
-        { name: '食費', budget: 30000 },
-        { name: '趣味', budget: 20000 },
-        { name: '交通費', budget: 10000 },
-        { name: '交際費', budget: 20000 },
-        { name: '自己投資', budget: 15000 },
-        { name: '固定費', budget: 35000 },
+        { name: '食費', budget: 30000 }, { name: '趣味', budget: 20000 }, { name: '交通費', budget: 10000 },
+        { name: '交際費', budget: 20000 }, { name: '自己投資', budget: 15000 }, { name: '固定費', budget: 35000 },
         { name: 'その他', budget: 25000 }
       ],
       recurring: [
@@ -345,10 +382,16 @@
         { id: 'b6', date: '2027-01-26', account: 'Amazonマスター', amount: 8451, paid: true, adjustedDiff: 0 },
         { id: 'b7', date: '2027-01-27', account: 'PayPay', amount: 6736, paid: true, adjustedDiff: 0 }
       ],
-      plannedEvents: [
-        { id: 'p1', month: '2027-01', title: 'ヒゲ脱毛（目標）', amount: 111800, type: 'goal' },
-        { id: 'p2', month: '2027-01', title: '棚購入', amount: 20000, type: 'goal' },
-        { id: 'p3', month: '2027-07', title: '全身脱毛（検討）', amount: 362800, type: 'goal' }
+      savingsGoals: [
+        { id: 'g1', purpose: 'ヒゲ脱毛', target: 111800, saved: 30000, open: true },
+        { id: 'g2', purpose: '全身脱毛', target: 362800, saved: 0, open: false },
+        { id: 'g3', purpose: '棚・部屋環境', target: 20000, saved: 10000, open: false }
+      ],
+      plannedItems: [
+        { id: 'p1', month: '2027-01', date: '', title: 'ヒゲ脱毛（目標・日程未定）', amount: 111800, memo: '優先度:高', open: false },
+        { id: 'p2', month: '2027-01', date: '', title: '棚購入（日程未定）', amount: 20000, memo: '優先度:中', open: false },
+        { id: 'p3', month: '2027-01', date: '2027-01-15', title: '友人との食事', amount: 8000, memo: '交際費', open: false },
+        { id: 'p4', month: '2027-07', date: '', title: '全身脱毛（検討中）', amount: 362800, memo: '優先度:中', open: false }
       ],
       transactions: [
         { id: 't1', date: '2026-12-26', type: 'expense', category: 'その他', tag: '#クリーニング', memo: 'ポニークリーニング', account: 'Olive', amount: 1144, smbcDebit: true },
@@ -364,24 +407,30 @@
       ]
     };
 
-    function cloneDefault() { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+    const cloneDefault = () => JSON.parse(JSON.stringify(DEFAULT_STATE));
     let state = loadState();
     let undoStack = [];
     let currentTab = 'home';
+    let collapse = {
+      balances: false, bills: false,
+      historySummary: false, planOverview: true, planItems: true, fixedCosts: false
+    };
+    let historyMonth = '2026-12';
+    let selectedChartCat = null;
     let drillMonth = null;
     let drillCategory = null;
     let searchQuery = '';
     let sortDesc = true;
+    let planMonthIdx = 2; // 2027-01
     let activeReconBillId = null;
+    let touchStartX = 0;
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return cloneDefault();
         return { ...cloneDefault(), ...JSON.parse(raw) };
-      } catch {
-        return cloneDefault();
-      }
+      } catch { return cloneDefault(); }
     }
     function persistState(pushUndo = false) {
       if (pushUndo) {
@@ -399,19 +448,25 @@
     };
     document.getElementById('yearFilter').onchange = () => { drillMonth = null; drillCategory = null; render(); };
 
-    function yen(n) { return '¥' + Math.round(Number(n || 0)).toLocaleString('ja-JP'); }
-    function getFilteredTx() {
-      const yf = document.getElementById('yearFilter').value;
-      return state.transactions
-        .filter(t => yf === 'ALL' || t.date.startsWith(yf + '-'))
-        .sort((a, b) => sortDesc ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
-    }
+    const yen = n => '¥' + Math.round(Number(n || 0)).toLocaleString('ja-JP');
+    const toggleCollapse = k => { collapse[k] = !collapse[k]; render(); };
+
     function updateBackupBadge() {
       const last = localStorage.getItem(BACKUP_KEY);
       const el = document.getElementById('backupStatus');
-      if (!last) { el.textContent = '未バックアップ（JSON控え推奨）'; return; }
+      if (!last) { el.textContent = '未バックアップ'; return; }
       const days = Math.floor((Date.now() - Number(last)) / 86400000);
       el.textContent = `最終控え: ${days}日前`;
+    }
+
+    function getAvailableMoney() {
+      const assets = Object.entries(state.balances)
+        .filter(([k]) => !CREDIT_ACCOUNTS.includes(k))
+        .reduce((s, [, v]) => s + v, 0);
+      const unpaid = state.billSchedules.filter(b => !b.paid).reduce((s, b) => s + b.amount, 0);
+      const afterBills = assets - unpaid;
+      const afterSavings = afterBills - (Number(state.savingsGoalMonthly) || 0);
+      return { assets, unpaid, afterBills, afterSavings };
     }
 
     function render() {
@@ -423,281 +478,342 @@
       if (currentTab === 'home') app.innerHTML = renderHome();
       else if (currentTab === 'history') app.innerHTML = renderHistory();
       else if (currentTab === 'plan') app.innerHTML = renderPlan();
-      else if (currentTab === 'settings') app.innerHTML = renderSettings();
+      else if (currentTab === 'savings') app.innerHTML = renderSavings();
     }
 
     function renderHome() {
-      const ym = '2026-12';
-      const monthTx = state.transactions.filter(t => t.date.startsWith(ym));
-      const monthExpense = monthTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-      const remBudget = state.budgetMonthly - monthExpense;
-      const pct = Math.min(100, Math.round((monthExpense / Math.max(1, state.budgetMonthly)) * 100));
-      const totalAssets = Object.entries(state.balances)
-        .filter(([k]) => !CREDIT_ACCOUNTS.includes(k))
-        .reduce((s, [, v]) => s + v, 0);
-      const unpaidBills = state.billSchedules.filter(b => !b.paid).reduce((s, b) => s + b.amount, 0);
-      const projectedNet = totalAssets - unpaidBills;
+      const { assets, unpaid, afterBills, afterSavings } = getAvailableMoney();
       const todayStr = fmtDate(new Date());
       const dueToday = state.billSchedules.filter(b => !b.paid && b.date <= todayStr);
-      const recent = getFilteredTx().slice(0, 10);
 
       return `
         ${dueToday.length ? `
           <div class="banner">
-            <div><strong>引き落とし確認対象が ${dueToday.length} 件あります</strong><br/>見込額と実績額を見比べて差額を調整できます。</div>
-            <button class="primary" onclick="openRecon('${dueToday[0].id}')">調整する</button>
+            <div><strong>引き落とし確認 ${dueToday.length} 件</strong><br/>見込額と実績額を見比べて調整できます。</div>
+            <button class="primary" onclick="openRecon('${dueToday[0].id}')">調整</button>
           </div>
         ` : ''}
         <div class="card">
           <div class="card-title">
-            <span>今月の残金（予算 − 支出）</span>
-            <span class="pill">貯金目標 ${yen(state.savingsGoalMonthly)}</span>
+            <span>今使えるお金（貯金枠差し引き後）</span>
+            <span class="pill">貯金枠 -${yen(state.savingsGoalMonthly)}</span>
           </div>
-          <div class="kpi-big">${yen(remBudget)}</div>
-          <div class="muted">予算 ${yen(state.budgetMonthly)} / 今月支出 ${yen(monthExpense)} (${pct}%)</div>
-          <div class="bar"><div style="width:${pct}%"></div></div>
+          <div class="kpi-big">${yen(afterSavings)}</div>
           <div class="grid-2">
-            <div class="tile"><div class="tile-label">総資産（リアルタイム）</div><div class="tile-val">${yen(totalAssets)}</div></div>
-            <div class="tile"><div class="tile-label">引落差引の見込み残高</div><div class="tile-val" style="color:var(--accent)">${yen(projectedNet)}</div></div>
+            <div class="tile"><div class="tile-label">三井住友銀行（リアルタイム）</div><div class="tile-val">${yen(state.balances['三井住友銀行'])}</div></div>
+            <div class="tile"><div class="tile-label">引落差引前（総資産−未払）</div><div class="tile-val" style="color:var(--accent)">${yen(afterBills)}</div></div>
           </div>
-          <button class="primary" onclick="openTxModal()">＋ 支出・収入を記録</button>
+          <div class="muted">総資産 ${yen(assets)} / 未払予定 ${yen(unpaid)}</div>
         </div>
 
-        <div class="card">
-          <div class="card-title"><span>支払い方法・残高（リアルタイム）</span><span class="muted">デフォルト: ${state.defaultAccount}</span></div>
-          <div class="grid-2">
-            ${Object.entries(state.balances).map(([k, v]) => `
-              <div class="tile">
-                <div class="tile-label">${k}</div>
-                <div class="tile-val" style="color:${CREDIT_ACCOUNTS.includes(k) ? 'var(--orange)' : 'var(--text)'}">${yen(v)}</div>
+        <button class="acc-header" onclick="toggleCollapse('balances')">
+          <span>支払い方法・残高</span>
+          <span>${collapse.balances ? '開く ▾' : '閉じる ▴'}</span>
+        </button>
+        ${collapse.balances ? `
+          <div class="acc-body">
+            <div class="grid-2">
+              ${Object.entries(state.balances).map(([k, v]) => `
+                <div class="tile">
+                  <div class="tile-label">${k}</div>
+                  <div class="tile-val" style="color:${CREDIT_ACCOUNTS.includes(k) ? 'var(--orange)' : 'var(--text)'}">${yen(v)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <button class="acc-header" onclick="toggleCollapse('bills')">
+          <span>引き落とし予定（未払 ${yen(unpaid)}）</span>
+          <span>${collapse.bills ? '開く ▾' : '閉じる ▴'}</span>
+        </button>
+        ${collapse.bills ? `
+          <div class="acc-body">
+            ${state.billSchedules.map(b => `
+              <div class="list-item">
+                <div>
+                  <strong>${b.date.slice(5).replace('-','/')} ${b.account}</strong>
+                  <div class="muted">見込 ${yen(b.amount)}${b.adjustedDiff ? ` (調整 ${b.adjustedDiff>0?'+':''}${yen(b.adjustedDiff)})` : ''}</div>
+                </div>
+                <div class="row-actions">
+                  <span class="pill ${b.paid?'ok':'warn'}">${b.paid?'済':'予定'}</span>
+                  <button onclick="openRecon('${b.id}')">調整</button>
+                </div>
               </div>
             `).join('')}
           </div>
+        ` : ''}
+      `;
+    }
+
+    function catSum(ym, cat) {
+      return state.transactions
+        .filter(t => t.type === 'expense' && t.date.startsWith(ym) && t.category === cat)
+        .reduce((s, t) => s + t.amount, 0);
+    }
+
+    function renderHistory() {
+      const ym = historyMonth;
+      const prevYm = ym === '2027-01' ? '2026-12' : '2026-11';
+      const lastYearYm = ym.startsWith('2027-') ? '2026-' + ym.slice(5) : null;
+
+      const mTx = state.transactions.filter(t => t.date.startsWith(ym));
+      const expTotal = mTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const incTotal = mTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const { afterSavings } = getAvailableMoney();
+
+      const byAccount = {};
+      mTx.filter(t => t.type === 'expense').forEach(t => { byAccount[t.account] = (byAccount[t.account] || 0) + t.amount; });
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = state.transactions
+        .filter(t => {
+          const yf = document.getElementById('yearFilter').value;
+          const yearOk = yf === 'ALL' || t.date.startsWith(yf + '-');
+          if (!yearOk) return false;
+          if (!q) return true;
+          return [t.tag, t.memo, t.category, t.account, t.date].filter(Boolean).join(' ').toLowerCase().includes(q);
+        })
+        .sort((a, b) => sortDesc ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
+
+      let compareHtml = '';
+      if (selectedChartCat) {
+        const catObj = state.categories.find(c => c.name === selectedChartCat) || { budget: 20000 };
+        const cur = catSum(ym, selectedChartCat);
+        const prev = catSum(prevYm, selectedChartCat);
+        const ly = lastYearYm ? catSum(lastYearYm, selectedChartCat) : 0;
+        const avg = Math.round(state.categories.reduce((s, c) => s + catSum(ym, c.name), 0) / Math.max(1, state.categories.length));
+        const pct = (a, b) => b ? Math.round((a / b) * 100) + '%' : '比較なし';
+        compareHtml = `
+          <div class="tile">
+            <div class="card-title"><span>${selectedChartCat} 比較比率</span><button onclick="selectedChartCat=null;render();">閉じる</button></div>
+            <div class="grid-2">
+              <div class="muted">前月比: <strong>${pct(cur, prev)}</strong> (${yen(prev)})</div>
+              <div class="muted">前年比: <strong>${lastYearYm ? pct(cur, ly) : 'データなし'}</strong></div>
+              <div class="muted">目標比: <strong>${pct(cur, catObj.budget)}</strong> (${yen(catObj.budget)})</div>
+              <div class="muted">平均比: <strong>${pct(cur, avg)}</strong> (${yen(avg)})</div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="card">
+          <div class="card-title">
+            <span>項目別 支出棒グラフ</span>
+            <select onchange="historyMonth=this.value;render();">
+              ${['2026-12','2027-01','2027-02'].map(m => `<option ${historyMonth===m?'selected':''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          ${state.categories.map(c => {
+            const val = catSum(ym, c.name);
+            const over = val > c.budget;
+            const ratio = Math.min(100, Math.round((val / Math.max(1, c.budget)) * 100));
+            const color = over ? 'var(--red)' : (CAT_COLORS[c.name] || 'var(--blue)');
+            return `
+              <div class="chart-row ${selectedChartCat===c.name?'selected':''}" onclick="selectedChartCat='${c.name}';render();">
+                <div class="chart-top">
+                  <span>${c.name}</span>
+                  <span style="color:${over?'var(--red)':'var(--text)'}">${yen(val)} / ${yen(c.budget)} ${over?'⚠️':''}</span>
+                </div>
+                <div class="bar"><div style="width:${ratio}%;background:${color};"></div></div>
+              </div>
+            `;
+          }).join('')}
+          ${compareHtml}
         </div>
 
-        <div class="card">
-          <div class="card-title"><span>引き落とし予定</span><span class="pill warn">未払 ${yen(unpaidBills)}</span></div>
-          ${state.billSchedules.map(b => `
-            <div class="list-item">
-              <div>
-                <div style="font-weight:700;">${b.date.slice(5).replace('-', '/')} ${b.account}</div>
-                <div class="muted">見込額 ${yen(b.amount)}${b.adjustedDiff ? ` (調整差額 ${b.adjustedDiff > 0 ? '+' : ''}${yen(b.adjustedDiff)})` : ''}</div>
-              </div>
-              <div class="row-actions">
-                <span class="pill ${b.paid ? 'ok' : 'warn'}">${b.paid ? '済' : '予定'}</span>
-                <button onclick="openRecon('${b.id}')">調整</button>
-              </div>
+        <button class="acc-header" onclick="toggleCollapse('historySummary')">
+          <span>今月の収支の詳細（${ym}）</span>
+          <span>${collapse.historySummary ? '開く ▾' : '閉じる ▴'}</span>
+        </button>
+        ${collapse.historySummary ? `
+          <div class="acc-body">
+            <div class="grid-2">
+              <div class="tile"><div class="tile-label">支出合計</div><div class="tile-val amt-neg">${yen(expTotal)}</div></div>
+              <div class="tile"><div class="tile-label">その月の収入</div><div class="tile-val amt-pos">${yen(incTotal)}</div></div>
+              <div class="tile"><div class="tile-label">使えるお金の合計値</div><div class="tile-val">${yen(afterSavings)}</div></div>
+              <div class="tile"><div class="tile-label">支出 − 収入（収支差額）</div><div class="tile-val ${expTotal-incTotal<=0?'amt-pos':'amt-neg'}">${yen(expTotal - incTotal)}</div></div>
             </div>
-          `).join('')}
-        </div>
+            <div class="tile">
+              <div class="tile-label">使えるお金 − 支出（残余差額）</div>
+              <div class="tile-val" style="color:var(--accent)">${yen(afterSavings - expTotal)}</div>
+            </div>
+            ${Object.entries(byAccount).map(([k, v]) => `
+              <div class="list-item"><span>${k}</span><strong>${yen(v)}</strong></div>
+            `).join('') || '<div class="muted">今月の支出なし</div>'}
+          </div>
+        ` : ''}
 
         <div class="card">
           <div class="card-title">
-            <span>直近の履歴（利用日順・最新10件）</span>
-            <button onclick="sortDesc=!sortDesc;render();">${sortDesc ? '新しい順' : '古い順'}</button>
+            <span>タグ・メモ検索＆履歴（利用日順）</span>
+            <button onclick="sortDesc=!sortDesc;render();">${sortDesc?'新しい順':'古い順'}</button>
           </div>
-          ${recent.map(t => `
-            <div class="list-item">
-              <div>
-                <div style="font-weight:700;">${t.date.slice(5).replace('-', '/')} ${t.category} ${t.tag ? `<span class="pill">${t.tag}</span>` : ''}</div>
-                <div class="muted">${t.memo || ''} · ${t.type === 'transfer' ? `${t.account}→${t.toAccount}` : t.account}</div>
-              </div>
-              <div class="${t.type === 'income' ? 'amt-pos' : t.type === 'transfer' ? 'amt-warn' : 'amt-neg'}">
-                ${t.type === 'income' ? '+' : t.type === 'transfer' ? '' : '-'}${yen(t.amount)}
-              </div>
-            </div>
-          `).join('')}
+          <input type="search" placeholder="#タグ や メモ で検索" value="${searchQuery}" oninput="searchQuery=this.value;render();" />
+          ${renderDrillSection(filtered)}
         </div>
       `;
     }
 
-    function renderHistory() {
-      const q = searchQuery.trim().toLowerCase();
-      const base = getFilteredTx().filter(t => {
-        if (!q) return true;
-        return [t.date, t.category, t.tag, t.memo, t.account, t.toAccount].filter(Boolean).join(' ').toLowerCase().includes(q);
-      });
-
+    function renderDrillSection(filtered) {
       if (drillMonth && drillCategory) {
-        const items = base.filter(t => t.date.startsWith(drillMonth) && t.category === drillCategory);
+        const items = filtered.filter(t => t.date.startsWith(drillMonth) && t.category === drillCategory);
         return `
-          <div class="card">
-            <div class="card-title">
-              <button onclick="drillCategory=null;render();">← ${drillMonth} の部門へ</button>
-              <span>${drillCategory} (${items.length}件)</span>
-            </div>
-            ${items.map(t => `
-              <div class="list-item">
-                <div>
-                  <div style="font-weight:700;">${t.date} ${t.memo || t.category}</div>
-                  <div class="muted">${t.account} ${t.tag || ''}</div>
-                </div>
-                <div class="row-actions">
-                  <span class="${t.type === 'income' ? 'amt-pos' : 'amt-neg'}">${t.type === 'income' ? '+' : '-'}${yen(t.amount)}</span>
-                  <button class="danger" onclick="deleteTx('${t.id}')">削除</button>
-                </div>
-              </div>
-            `).join('') || '<div class="muted">該当明細なし</div>'}
-          </div>
+          <div class="row-actions"><button onclick="drillCategory=null;render();">← ${drillMonth} 部門へ</button><span class="muted">${drillCategory}</span></div>
+          ${items.map(t => txRowHtml(t)).join('')}
         `;
       }
-
       if (drillMonth) {
-        const mTx = base.filter(t => t.date.startsWith(drillMonth));
-        const byCat = {};
-        mTx.filter(t => t.type === 'expense').forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
+        const mTx = filtered.filter(t => t.date.startsWith(drillMonth));
+        const map = {};
+        mTx.filter(t => t.type === 'expense').forEach(t => map[t.category] = (map[t.category] || 0) + t.amount);
         return `
-          <div class="card">
-            <div class="card-title">
-              <button onclick="drillMonth=null;render();">← 月別一覧へ</button>
-              <span>${drillMonth} 部門別支出</span>
-            </div>
-            ${Object.entries(byCat).map(([cat, amt]) => `
-              <div class="list-item" onclick="drillCategory='${cat}';render();" style="cursor:pointer;">
-                <strong>${cat}</strong>
-                <span class="amt-neg">${yen(amt)} ›</span>
-              </div>
-            `).join('') || '<div class="muted">支出データなし</div>'}
-          </div>
+          <div class="row-actions"><button onclick="drillMonth=null;render();">← 月別へ</button><span class="muted">${drillMonth}</span></div>
+          ${Object.entries(map).map(([k, v]) => `<div class="list-item" onclick="drillCategory='${k}';render();" style="cursor:pointer;"><strong>${k}</strong><span class="amt-neg">${yen(v)} ›</span></div>`).join('')}
         `;
       }
-
-      const byMonth = {};
-      base.forEach(t => {
-        const ym = t.date.slice(0, 7);
-        if (!byMonth[ym]) byMonth[ym] = { inc: 0, exp: 0 };
-        if (t.type === 'income') byMonth[ym].inc += t.amount;
-        if (t.type === 'expense') byMonth[ym].exp += t.amount;
-      });
-
+      return filtered.map(t => txRowHtml(t)).join('') || '<div class="muted">該当履歴なし</div>';
+    }
+    function txRowHtml(t) {
       return `
-        <div class="card">
-          <div class="card-title"><span>履歴検索・3階層ドリルダウン</span><button onclick="sortDesc=!sortDesc;render();">${sortDesc ? '新しい順' : '古い順'}</button></div>
-          <input type="search" placeholder="キーワード・#タグ・支払い方法で検索" value="${searchQuery}" oninput="searchQuery=this.value;render();" />
-        </div>
-        <div class="card">
-          <div class="card-title"><span>月別収支（タップで部門別へ）</span></div>
-          ${Object.entries(byMonth).map(([ym, v]) => `
-            <div class="list-item" onclick="drillMonth='${ym}';render();" style="cursor:pointer;">
-              <div><strong>${ym}</strong><div class="muted">収入 ${yen(v.inc)} / 支出 ${yen(v.exp)}</div></div>
-              <span class="${v.inc - v.exp >= 0 ? 'amt-pos' : 'amt-neg'}">収支 ${yen(v.inc - v.exp)} ›</span>
-            </div>
-          `).join('') || '<div class="muted">データなし</div>'}
-        </div>
-        <div class="card">
-          <div class="card-title"><span>全履歴（${base.length}件）</span></div>
-          ${base.map(t => `
-            <div class="list-item">
-              <div>
-                <div style="font-weight:700;">${t.date} · ${t.category} ${t.tag ? `<span class="pill">${t.tag}</span>` : ''}</div>
-                <div class="muted">${t.memo || ''} · ${t.type === 'transfer' ? `${t.account}→${t.toAccount}` : t.account}</div>
-              </div>
-              <div class="row-actions">
-                <span class="${t.type === 'income' ? 'amt-pos' : t.type === 'transfer' ? 'amt-warn' : 'amt-neg'}">${t.type === 'income' ? '+' : t.type === 'transfer' ? '' : '-'}${yen(t.amount)}</span>
-                <button class="danger" onclick="deleteTx('${t.id}')">削除</button>
-              </div>
-            </div>
-          `).join('')}
+        <div class="list-item">
+          <div>
+            <strong>${t.date.slice(5).replace('-','/')} ${t.category} ${t.tag?`<span class="pill">${t.tag}</span>`:''}</strong>
+            <div class="muted">${t.memo||''} · ${t.type==='transfer'?`${t.account}→${t.toAccount}`:t.account}</div>
+          </div>
+          <div class="row-actions">
+            <span class="${t.type==='income'?'amt-pos':t.type==='transfer'?'amt-warn':'amt-neg'}">${t.type==='income'?'+':t.type==='transfer'?'':'-'}${yen(t.amount)}</span>
+            <button class="danger" onclick="deleteTx('${t.id}')">削除</button>
+          </div>
         </div>
       `;
     }
 
     function renderPlan() {
+      const ym = MONTHS[planMonthIdx] || '2027-01';
       const fixedSum = state.recurring.filter(r => r.active).reduce((s, r) => s + r.amount, 0);
-      const months = ['2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06', '2027-07'];
-      let running = Object.entries(state.balances)
-        .filter(([k]) => !CREDIT_ACCOUNTS.includes(k))
-        .reduce((s, [, v]) => s + v, 0);
-
-      const rows = months.map(m => {
-        const events = state.plannedEvents.filter(e => e.month === m);
-        const eventSum = events.reduce((s, e) => s + e.amount, 0);
-        const surplusAfterGoal = state.expectedMonthlyIncome - fixedSum - state.savingsGoalMonthly - eventSum;
-        running = running + state.expectedMonthlyIncome - fixedSum - eventSum;
-        return { m, events, eventSum, surplusAfterGoal, running };
-      });
+      const items = state.plannedItems.filter(p => p.month === ym);
+      const undated = items.filter(p => !p.date);
+      const dated = items.filter(p => p.date).sort((a, b) => a.date.localeCompare(b.date));
+      const ordered = [...undated, ...dated];
+      const planSum = items.reduce((s, p) => s + p.amount, 0);
+      const estTotalOut = fixedSum + planSum;
+      const { afterSavings } = getAvailableMoney();
+      const estAfter = afterSavings + state.expectedMonthlyIncome - estTotalOut;
 
       return `
-        <div class="card">
-          <div class="card-title"><span>お金を使う予定表（2027年資金繰り）</span></div>
-          <div class="grid-2">
-            <div class="tile"><div class="tile-label">月収見込み</div><div class="tile-val amt-pos">${yen(state.expectedMonthlyIncome)}</div></div>
-            <div class="tile"><div class="tile-label">固定費合計（自動反映）</div><div class="tile-val amt-neg">${yen(fixedSum)}</div></div>
-          </div>
-          ${rows.map(r => `
-            <div class="list-item">
-              <div>
-                <strong>${r.m}</strong>
-                <div class="muted">イベント ${yen(r.eventSum)} ${r.events.map(e => `(${e.title})`).join(' ')}</div>
-                <div class="muted">目標貯蓄差引余剰: <span class="${r.surplusAfterGoal >= 0 ? 'amt-pos' : 'amt-neg'}">${yen(r.surplusAfterGoal)}</span></div>
-              </div>
-              <div style="text-align:right;">
-                <div class="tile-label">推定残高</div>
-                <strong style="color:${r.running >= 0 ? 'var(--accent)' : 'var(--red)'}">${yen(r.running)}</strong>
-              </div>
+        <button class="acc-header" onclick="toggleCollapse('planOverview')">
+          <span>${ym} 使いそうな見込み・手元残高</span>
+          <span>${collapse.planOverview ? '開く ▾' : '閉じる ▴'}</span>
+        </button>
+        ${collapse.planOverview ? `
+          <div class="acc-body">
+            <div class="grid-2">
+              <div class="tile"><div class="tile-label">支出見込み（固定費+予定）</div><div class="tile-val amt-neg">${yen(estTotalOut)}</div></div>
+              <div class="tile"><div class="tile-label">実行後の手元見込み</div><div class="tile-val" style="color:var(--accent)">${yen(estAfter)}</div></div>
             </div>
-          `).join('')}
-        </div>
-
-        <div class="card">
-          <div class="card-title"><span>月ごとの予定を追加</span></div>
-          <div class="grid-2">
-            <input type="month" id="planMonth" value="2027-02" />
-            <input type="number" id="planAmount" placeholder="金額（円）" />
           </div>
-          <div class="row-actions">
-            <input type="text" id="planTitle" placeholder="やりたいこと・予定名" style="flex:1;" />
-            <button class="primary" onclick="addPlannedEvent()">追加</button>
-          </div>
-          ${state.plannedEvents.map(e => `
-            <div class="list-item">
-              <div><strong>${e.month}</strong> · ${e.title} <span class="amt-warn">${yen(e.amount)}</span></div>
-              <button class="danger" onclick="removePlannedEvent('${e.id}')">削除</button>
-            </div>
-          `).join('')}
-        </div>
+        ` : ''}
 
-        <div class="card">
-          <div class="card-title"><span>固定費・サブスク（水道代＝固定費）</span></div>
-          ${state.recurring.map(r => `
-            <div class="list-item">
-              <div>
-                <strong>${r.name}</strong> <span class="pill">${r.category}</span> <span class="pill">${r.dayRule}</span>
-                <div class="muted">${r.account} · ${r.type}</div>
+        <div class="card" ontouchstart="touchStartX=event.touches[0].clientX" ontouchend="const dx=event.changedTouches[0].clientX-touchStartX;if(Math.abs(dx)>50){planMonthIdx=Math.max(0,Math.min(MONTHS.length-1,planMonthIdx+(dx<0?1:-1)));render();}">
+          <div class="month-nav">
+            <button onclick="planMonthIdx=Math.max(0,planMonthIdx-1);render();">←</button>
+            <strong>${ym} の予定（スライド可）</strong>
+            <button onclick="planMonthIdx=Math.min(MONTHS.length-1,planMonthIdx+1);render();">→</button>
+          </div>
+          <button class="acc-header" onclick="toggleCollapse('planItems')">
+            <span>予定一覧（未設定を最上部・日付順）</span>
+            <span>${collapse.planItems ? '開く ▾' : '閉じる ▴'}</span>
+          </button>
+          ${collapse.planItems ? `
+            <div class="acc-body">
+              ${ordered.map(p => `
+                <div class="card" style="padding:10px;background:var(--surface-2);">
+                  <div class="card-title" onclick="togglePlanItem('${p.id}')" style="cursor:pointer;">
+                    <span>${p.date ? p.date.slice(5).replace('-','/') : '<span class="pill warn">日付未設定</span>'} ${p.title}</span>
+                    <span class="amt-warn">${yen(p.amount)}</span>
+                  </div>
+                  ${p.open ? `
+                    <div class="muted">${p.memo || 'メモなし'}</div>
+                    <div class="row-actions">
+                      <button class="danger" onclick="removePlanItem('${p.id}')">削除</button>
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('') || '<div class="muted">この月の予定はありません</div>'}
+              <div class="grid-2">
+                <input type="date" id="newPlanDate" />
+                <input type="number" id="newPlanAmount" placeholder="金額（円）" />
               </div>
               <div class="row-actions">
-                <strong>${yen(r.amount)}</strong>
-                <button onclick="toggleRecurring('${r.id}')">${r.active ? '有効' : '停止'}</button>
+                <input type="text" id="newPlanTitle" placeholder="予定名（日付空欄で未設定）" style="flex:1;" />
+                <button class="primary" onclick="addPlanItem('${ym}')">追加</button>
               </div>
             </div>
-          `).join('')}
+          ` : ''}
         </div>
+
+        <button class="acc-header" onclick="toggleCollapse('fixedCosts')">
+          <span>固定費（${yen(fixedSum)}/月）</span>
+          <span>${collapse.fixedCosts ? '開く ▾' : '閉じる ▴'}</span>
+        </button>
+        ${collapse.fixedCosts ? `
+          <div class="acc-body">
+            ${state.recurring.map(r => `
+              <div class="list-item">
+                <div>
+                  <strong>${r.name}</strong> <span class="pill">${r.category}</span> <span class="pill">${r.dayRule}</span>
+                  <div class="muted">${r.account} · ${r.type}</div>
+                </div>
+                <div class="row-actions">
+                  <strong>${yen(r.amount)}</strong>
+                  <button onclick="toggleRecurring('${r.id}')">${r.active?'有効':'停止'}</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
       `;
     }
 
-    function renderSettings() {
+    function renderSavings() {
       return `
         <div class="card">
-          <div class="card-title"><span>デフォルト設定</span></div>
+          <div class="card-title"><span>毎月の貯金額設定</span><span class="pill">今使えるお金から控除</span></div>
           <div class="field">
-            <label>デフォルト支払い方法</label>
-            <select onchange="state.defaultAccount=this.value;persistState(true);">
-              ${ALL_ACCOUNTS.map(a => `<option ${state.defaultAccount===a?'selected':''}>${a}</option>`).join('')}
-            </select>
-          </div>
-          <div class="grid-2">
-            <div class="field"><label>月収見込み</label><input type="number" value="${state.expectedMonthlyIncome}" onchange="state.expectedMonthlyIncome=Number(this.value)||0;persistState(true);" /></div>
-            <div class="field"><label>貯金目標（月）</label><input type="number" value="${state.savingsGoalMonthly}" onchange="state.savingsGoalMonthly=Number(this.value)||0;persistState(true);" /></div>
+            <label>毎月貯金する額（円）</label>
+            <input type="number" value="${state.savingsGoalMonthly}" onchange="state.savingsGoalMonthly=Number(this.value)||0;persistState(true);" />
           </div>
         </div>
+
         <div class="card">
-          <div class="card-title"><span>バックアップ・復元・移行</span></div>
-          <div class="row-actions">
-            <button class="primary" onclick="exportJson()">JSON書き出し</button>
-            <label class="pill" style="padding:8px 12px;cursor:pointer;">JSON読み込み<input type="file" accept="application/json" style="display:none;" onchange="importJson(event)" /></label>
-            <button onclick="migrateFromV1()">旧v1データ取込</button>
-            <button class="danger" onclick="resetDefault()">初期データに戻す</button>
+          <div class="card-title"><span>目的別ゴール</span></div>
+          ${state.savingsGoals.map(g => {
+            const pct = Math.min(100, Math.round((g.saved / Math.max(1, g.target)) * 100));
+            return `
+              <div class="card" style="padding:10px;background:var(--surface-2);">
+                <div class="card-title" onclick="toggleGoal('${g.id}')" style="cursor:pointer;">
+                  <span>${g.purpose}</span>
+                  <span class="pill ok">${pct}%</span>
+                </div>
+                <div class="bar"><div style="width:${pct}%;background:var(--green);"></div></div>
+                ${g.open ? `
+                  <div class="muted">現在 ${yen(g.saved)} / 目標 ${yen(g.target)}（残り ${yen(Math.max(0,g.target-g.saved))}）</div>
+                  <div class="row-actions">
+                    <button class="ok" onclick="addGoalSaved('${g.id}', 5000)">+¥5,000</button>
+                    <button class="ok" onclick="addGoalSaved('${g.id}', 30000)">+¥30,000</button>
+                    <button class="danger" onclick="removeGoal('${g.id}')">削除</button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+          <div class="grid-2">
+            <input type="text" id="newGoalPurpose" placeholder="貯金の目的（例: 旅行）" />
+            <input type="number" id="newGoalTarget" placeholder="目標額（円）" />
           </div>
+          <button class="primary" onclick="addGoal()">目的を追加</button>
         </div>
       `;
     }
@@ -709,7 +825,16 @@
         render();
       };
     });
+    function openModal(id) {
+      if (id === 'toolsModal') {
+        document.getElementById('toolDefaultAccount').value = state.defaultAccount;
+        document.getElementById('toolIncome').value = state.expectedMonthlyIncome;
+        document.getElementById('toolBudget').value = state.budgetMonthly;
+      }
+      document.getElementById(id).classList.add('open');
+    }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
     function openTxModal() {
       document.getElementById('txType').value = 'expense';
       document.getElementById('txDate').value = fmtDate(new Date());
@@ -717,19 +842,17 @@
       document.getElementById('txMemo').value = '';
       document.getElementById('txTag').value = '';
       document.getElementById('txCategory').innerHTML = state.categories.map(c => `<option>${c.name}</option>`).join('');
-      const accSel = document.getElementById('txAccount');
-      const toSel = document.getElementById('txToAccount');
-      accSel.innerHTML = ALL_ACCOUNTS.map(a => `<option ${a===state.defaultAccount?'selected':''}>${a}</option>`).join('');
-      toSel.innerHTML = ALL_ACCOUNTS.map(a => `<option>${a}</option>`).join('');
+      document.getElementById('txAccount').innerHTML = ALL_ACCOUNTS.map(a => `<option ${a===state.defaultAccount?'selected':''}>${a}</option>`).join('');
+      document.getElementById('txToAccount').innerHTML = ALL_ACCOUNTS.map(a => `<option>${a}</option>`).join('');
       onTxTypeChange();
       onTxAccountChange();
-      document.getElementById('txModal').classList.add('open');
+      openModal('txModal');
     }
     function onTxTypeChange() {
-      const type = document.getElementById('txType').value;
-      document.getElementById('txCatField').style.display = type === 'transfer' ? 'none' : 'flex';
-      document.getElementById('txToField').style.display = type === 'transfer' ? 'flex' : 'none';
-      document.getElementById('smbcToggleRow').style.display = type === 'expense' ? 'flex' : 'none';
+      const t = document.getElementById('txType').value;
+      document.getElementById('txCatField').style.display = t === 'transfer' ? 'none' : 'flex';
+      document.getElementById('txToField').style.display = t === 'transfer' ? 'flex' : 'none';
+      document.getElementById('smbcToggleRow').style.display = t === 'expense' ? 'flex' : 'none';
     }
     function onTxAccountChange() {
       const acc = document.getElementById('txAccount').value;
@@ -738,7 +861,6 @@
     function saveTx() {
       const amount = Number(document.getElementById('txAmount').value);
       if (!amount || amount <= 0) return alert('金額を入力してください');
-      if (amount >= 1000000 && !confirm(`${yen(amount)} で登録しますか？（桁確認）`)) return;
       const type = document.getElementById('txType').value;
       const date = document.getElementById('txDate').value || fmtDate(new Date());
       const category = type === 'transfer' ? '移動/チャージ' : document.getElementById('txCategory').value;
@@ -749,32 +871,28 @@
       const tag = document.getElementById('txTag').value.trim();
 
       state.transactions.push({ id: 't_' + Date.now(), date, type, category, tag, memo, account, toAccount, amount, smbcDebit });
-
       if (type === 'expense') {
         if (CREDIT_ACCOUNTS.includes(account)) {
           state.balances[account] = (state.balances[account] || 0) + amount;
           if (smbcDebit) state.balances['三井住友銀行'] = (state.balances['三井住友銀行'] || 0) - amount;
           const payDate = calcBillingDate(account, date);
-          const existing = state.billSchedules.find(b => b.date === payDate && b.account === account && !b.paid);
-          if (existing) existing.amount += amount;
+          const ex = state.billSchedules.find(b => b.date === payDate && b.account === account && !b.paid);
+          if (ex) ex.amount += amount;
           else state.billSchedules.push({ id: 'b_' + Date.now(), date: payDate, account, amount, paid: false, adjustedDiff: 0 });
         } else {
           state.balances[account] = (state.balances[account] || 0) - amount;
         }
       } else if (type === 'income') {
         state.balances[account] = (state.balances[account] || 0) + amount;
-      } else if (type === 'transfer') {
+      } else {
         state.balances[account] = (state.balances[account] || 0) - amount;
         state.balances[toAccount] = (state.balances[toAccount] || 0) + amount;
       }
-
       closeModal('txModal');
       persistState(true);
     }
-    function deleteTx(id) {
-      state.transactions = state.transactions.filter(t => t.id !== id);
-      persistState(true);
-    }
+    function deleteTx(id) { state.transactions = state.transactions.filter(t => t.id !== id); persistState(true); }
+
     function openRecon(billId) {
       const b = state.billSchedules.find(x => x.id === billId);
       if (!b) return;
@@ -783,13 +901,12 @@
       document.getElementById('reconExpected').textContent = yen(b.amount);
       document.getElementById('reconActualInput').value = b.amount;
       updateReconDiff();
-      document.getElementById('reconModal').classList.add('open');
+      openModal('reconModal');
     }
     function updateReconDiff() {
       const b = state.billSchedules.find(x => x.id === activeReconBillId);
       if (!b) return;
-      const actual = Number(document.getElementById('reconActualInput').value) || 0;
-      const diff = actual - b.amount;
+      const diff = (Number(document.getElementById('reconActualInput').value) || 0) - b.amount;
       const el = document.getElementById('reconDiff');
       el.textContent = (diff >= 0 ? '+' : '') + yen(diff);
       el.style.color = diff === 0 ? 'var(--green)' : 'var(--orange)';
@@ -806,23 +923,30 @@
       closeModal('reconModal');
       persistState(true);
     }
-    function addPlannedEvent() {
-      const month = document.getElementById('planMonth').value;
-      const amount = Number(document.getElementById('planAmount').value);
-      const title = document.getElementById('planTitle').value.trim();
-      if (!month || !amount || !title) return;
-      state.plannedEvents.push({ id: 'p_' + Date.now(), month, title, amount, type: 'goal' });
+
+    function togglePlanItem(id) { const p = state.plannedItems.find(x => x.id === id); if (p) p.open = !p.open; render(); }
+    function addPlanItem(month) {
+      const date = document.getElementById('newPlanDate').value;
+      const amount = Number(document.getElementById('newPlanAmount').value);
+      const title = document.getElementById('newPlanTitle').value.trim();
+      if (!amount || !title) return;
+      state.plannedItems.push({ id: 'p_' + Date.now(), month, date, title, amount, memo: '', open: false });
       persistState(true);
     }
-    function removePlannedEvent(id) {
-      state.plannedEvents = state.plannedEvents.filter(e => e.id !== id);
+    function removePlanItem(id) { state.plannedItems = state.plannedItems.filter(x => x.id !== id); persistState(true); }
+    function toggleRecurring(id) { const r = state.recurring.find(x => x.id === id); if (r) r.active = !r.active; persistState(true); }
+
+    function toggleGoal(id) { const g = state.savingsGoals.find(x => x.id === id); if (g) g.open = !g.open; render(); }
+    function addGoal() {
+      const purpose = document.getElementById('newGoalPurpose').value.trim();
+      const target = Number(document.getElementById('newGoalTarget').value);
+      if (!purpose || !target) return;
+      state.savingsGoals.push({ id: 'g_' + Date.now(), purpose, target, saved: 0, open: true });
       persistState(true);
     }
-    function toggleRecurring(id) {
-      const r = state.recurring.find(x => x.id === id);
-      if (r) r.active = !r.active;
-      persistState(true);
-    }
+    function addGoalSaved(id, diff) { const g = state.savingsGoals.find(x => x.id === id); if (g) g.saved += diff; persistState(true); }
+    function removeGoal(id) { state.savingsGoals = state.savingsGoals.filter(x => x.id !== id); persistState(true); }
+
     function exportJson() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -850,12 +974,9 @@
     function migrateFromV1() {
       const raw = localStorage.getItem('kakeibo_2027_v1');
       if (!raw) return alert('旧v1データが見つかりませんでした');
-      if (!confirm('旧v1データをv2.1に取り込みますか？')) return;
-      try {
-        state = { ...cloneDefault(), ...JSON.parse(raw) };
-        persistState(true);
-        alert('旧v1データを取り込みました');
-      } catch { alert('取り込みに失敗しました'); }
+      state = { ...cloneDefault(), ...JSON.parse(raw) };
+      persistState(true);
+      alert('旧v1データを取り込みました');
     }
     function resetDefault() {
       if (!confirm('初期データに戻しますか？')) return;
