@@ -89,20 +89,11 @@
     .tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-width: 0; }
     .tile-label { font-size: 11px; color: var(--muted); }
     .tile-val { font-size: 15px; font-weight: 700; margin-top: 3px; word-break: break-word; }
-    .bar { height: 9px; background: #2c3342; border-radius: 999px; overflow: hidden; }
-    .bar > div { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
     .stacked-bar {
       height: 28px; width: 100%; display: flex; border-radius: 10px; overflow: hidden;
       background: #2c3342; border: 1px solid var(--border);
     }
     .stacked-seg { height: 100%; cursor: pointer; transition: opacity 0.2s ease; }
-    .legend-grid { display: flex; flex-wrap: wrap; gap: 6px; }
-    .legend-chip {
-      display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px;
-      border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
-      font-size: 11px; cursor: pointer;
-    }
-    .swatch { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
     .combo-wrap { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px; overflow-x: auto; }
     .combo-svg { width: 100%; min-width: 520px; height: 190px; display: block; }
     .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
@@ -161,7 +152,7 @@
     <div class="header-top">
       <div class="brand">
         <img src="./IMG_9939.png" alt="アイコン" onerror="this.style.display='none'" />
-        <div class="brand-title">家計簿 2027 <span class="pill">v2.10</span></div>
+        <div class="brand-title">家計簿 2027 <span class="pill">v3.0</span></div>
       </div>
       <div class="brand-sub" id="backupStatus">バックアップ確認中</div>
     </div>
@@ -198,7 +189,7 @@
         <div class="field"><label>日付（空欄で未設定）</label><input type="date" id="editPlanDate" /></div>
       </div>
       <div class="grid-2">
-        <div class="field"><label>予定名</label><input type="text" id="editPlanTitle" placeholder="例: ヒゲ脱毛" /></div>
+        <div class="field"><label>予定名</label><input type="text" id="editPlanTitle" placeholder="例: 美容室" /></div>
         <div class="field"><label>金額（円）</label><input type="number" id="editPlanAmount" inputmode="numeric" /></div>
       </div>
       <div class="field"><label>メモ</label><input type="text" id="editPlanMemo" placeholder="優先度や補足など" /></div>
@@ -287,8 +278,9 @@
       </div>
       <div class="grid-2">
         <div class="field"><label>月収見込み</label><input type="number" id="toolIncome" onchange="state.expectedMonthlyIncome=Number(this.value)||0;persistState(true);" /></div>
-        <div class="field"><label>月間予算</label><input type="number" id="toolBudget" onchange="state.budgetMonthly=Number(this.value)||0;persistState(true);" /></div>
+        <div class="field"><label>毎月の貯金額（定例枠）</label><input type="number" id="toolSavingsGoal" onchange="state.savingsGoalMonthly=Number(this.value)||0;persistState(true);" /></div>
       </div>
+      <div class="field"><label>月間予算</label><input type="number" id="toolBudget" onchange="state.budgetMonthly=Number(this.value)||0;persistState(true);" /></div>
       <div class="row-actions">
         <button class="primary" onclick="exportJson()">JSON書き出し</button>
         <label class="pill" style="padding:8px 12px;cursor:pointer;">JSON読み込み<input type="file" accept="application/json" style="display:none;" onchange="importJson(event)" /></label>
@@ -315,7 +307,7 @@
       document.head.appendChild(link);
     })();
 
-    const STORAGE_KEY = 'kakeibo_2027_v2_10';
+    const STORAGE_KEY = 'kakeibo_2027_v3_0';
     const VIEW_KEY = 'kakeibo_2027_last_view_v2_7';
     const BACKUP_KEY = 'kakeibo_2027_last_backup';
     const CREDIT_ACCOUNTS = ['PayPayクレジット', 'Amazonマスター', '三井住友VISA(NL)', 'Olive'];
@@ -356,9 +348,13 @@
 
     const DEFAULT_STATE = {
       defaultAccount: 'Olive',
-      budgetMonthly: 220000,
-      savingsGoalMonthly: 30000,
-      expectedMonthlyIncome: 250000,
+      budgetMonthly: 180000,
+      savingsGoalMonthly: 50000,
+      expectedMonthlyIncome: 180000,
+      savingsPool: 40000,
+      savingsLogs: [
+        { id: 's0', month: '2026-12', type: '初期残高', amount: 40000, note: '開始時プール' }
+      ],
       balances: {
         '現金': 63003,
         '三井住友銀行': 585811,
@@ -392,20 +388,13 @@
         { id: 'b7', date: '2027-01-27', account: 'PayPayクレジット', amount: 6916, paid: false, adjustedDiff: 0 },
         { id: 'b8', date: '2027-02-10', account: '三井住友VISA(NL)', amount: 88732, paid: false, adjustedDiff: 0 }
       ],
-      savingsGoals: [
-        { id: 'g1', purpose: 'ヒゲ脱毛', target: 111800, saved: 30000, open: false },
-        { id: 'g2', purpose: '全身脱毛', target: 362800, saved: 0, open: false },
-        { id: 'g3', purpose: '棚・部屋環境', target: 20000, saved: 10000, open: false }
-      ],
       plannedItems: [
-        { id: 'p1', month: '2027-01', date: '', title: 'ヒゲ脱毛（目標・日程未定）', amount: 111800, memo: '優先度:高', open: false },
-        { id: 'p2', month: '2027-01', date: '', title: '棚購入（日程未定）', amount: 20000, memo: '優先度:中', open: false },
-        { id: 'p3', month: '2027-01', date: '2027-01-15', title: '友人との食事', amount: 8000, memo: '交際費', open: false },
-        { id: 'p4', month: '2027-07', date: '', title: '全身脱毛（検討中）', amount: 362800, memo: '優先度:中', open: false }
+        { id: 'p1', month: '2027-01', date: '', title: '日程未定の予定', amount: 20000, memo: '優先度:中', open: false },
+        { id: 'p2', month: '2027-01', date: '2027-01-15', title: '友人との食事', amount: 8000, memo: '交際費', open: false }
       ],
       transactions: [
         { id: 't101', date: '2026-12-28', type: 'expense', category: '食費', tag: '', memo: 'コープ', account: 'Olive', amount: 1092, smbcDebit: true },
-        { id: 't102', date: '2026-12-28', type: 'income', category: 'その他', tag: '給料', memo: '12月', account: '三井住友銀行', amount: 223245, smbcDebit: false },
+        { id: 't102', date: '2026-12-28', type: 'income', category: 'その他', tag: '給料', memo: '12月', account: '三井住友銀行', amount: 180000, smbcDebit: false },
         { id: 't103', date: '2026-12-27', type: 'transfer', category: '移動/チャージ', tag: '交通費', memo: '', account: 'PayPayクレジット', toAccount: 'Suica', amount: 1000, smbcDebit: false },
         { id: 't104', date: '2026-12-27', type: 'expense', category: '趣味', tag: '競馬', memo: '', account: '三井住友銀行', amount: 30000, smbcDebit: false },
         { id: 't105', date: '2026-12-27', type: 'expense', category: '食費', tag: '昼食', memo: 'オムライス', account: 'Olive', amount: 1584, smbcDebit: true },
@@ -430,6 +419,7 @@
     let searchQuery = '';
     let sortDesc = true;
     let planMonthIdx = 2;
+    let surplusMonth = '2026-12';
     let activeReconBillId = null;
     let editingPlanId = null;
     let touchStartX = 0;
@@ -461,12 +451,18 @@
     function accLabel(isOpen) { return isOpen ? '閉じる ▴' : '開く ▾'; }
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v2_9') || localStorage.getItem('kakeibo_2027_v2_8');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v2_10') || localStorage.getItem('kakeibo_2027_v2_9');
         if (!raw) return cloneDefault();
         const parsed = JSON.parse(raw);
         const mergedBalances = { ...cloneDefault().balances, ...(parsed.balances || {}) };
         if (typeof mergedBalances['現金'] !== 'number') mergedBalances['現金'] = 63003;
-        return { ...cloneDefault(), ...parsed, balances: mergedBalances };
+        return {
+          ...cloneDefault(),
+          ...parsed,
+          balances: mergedBalances,
+          savingsPool: typeof parsed.savingsPool === 'number' ? parsed.savingsPool : 40000,
+          savingsLogs: Array.isArray(parsed.savingsLogs) ? parsed.savingsLogs : cloneDefault().savingsLogs
+        };
       } catch { return cloneDefault(); }
     }
     function persistState(pushUndo = false) {
@@ -501,7 +497,6 @@
       const assets = Object.entries(state.balances)
         .filter(([k]) => !CREDIT_ACCOUNTS.includes(k))
         .reduce((s, [, v]) => s + v, 0);
-      // クレカ系は即時引き落とし前提のため、未払予定の二重控除をしない
       const unpaid = 0;
       const afterBills = assets;
       const afterSavings = afterBills - (Number(state.savingsGoalMonthly) || 0);
@@ -520,10 +515,35 @@
       return Array.from(set).sort();
     }
 
+    function monthSurplus(ym) {
+      const inc = state.transactions.filter(t => t.type === 'income' && t.date.startsWith(ym)).reduce((s, t) => s + t.amount, 0);
+      const exp = state.transactions.filter(t => t.type === 'expense' && t.date.startsWith(ym)).reduce((s, t) => s + t.amount, 0);
+      return inc - exp;
+    }
+
+    function addSavingsEntry(type, amount, month, note) {
+      const amt = Number(amount);
+      if (!amt || amt <= 0) return alert('金額を入力してください');
+      state.savingsPool = (Number(state.savingsPool) || 0) + amt;
+      state.savingsLogs.unshift({
+        id: 's_' + Date.now(),
+        month: month || fmtDate(new Date()).slice(0, 7),
+        type,
+        amount: amt,
+        note: note || ''
+      });
+      persistState(true);
+    }
+
+    function transferSurplusToSavings(ym) {
+      const surplus = monthSurplus(ym);
+      if (surplus <= 0) return alert(`${ym} の余り（収入−支出）は ¥0 以下です`);
+      addSavingsEntry('前月余り繰入', surplus, ym, `${ym}の余りを貯金に回す`);
+    }
+
     function setBalanceManual(acc, val) { state.balances[acc] = Number(val) || 0; persistState(true); }
     function setBillManual(id, val) { const b = state.billSchedules.find(x => x.id === id); if (b) { b.amount = Number(val) || 0; persistState(true); } }
     function setRecurringManual(id, val) { const r = state.recurring.find(x => x.id === id); if (r) { r.amount = Number(val) || 0; persistState(true); } }
-    function setGoalManual(id, field, val) { const g = state.savingsGoals.find(x => x.id === id); if (g) { g[field] = Number(val) || 0; persistState(true); } }
 
     function render() {
       updateBackupBadge();
@@ -567,7 +587,7 @@
               <input type="number" class="num-inline" style="width:100%;margin-top:4px;" value="${state.balances['現金'] ?? 0}" onchange="setBalanceManual('現金', this.value)" />
             </div>
           </div>
-          <div class="muted">引落差引前 ${yen(afterBills)} / 総資産 ${yen(assets)} / 未払控除 ${yen(unpaid)}</div>
+          <div class="muted">月収見込 ${yen(state.expectedMonthlyIncome)} / 貯金残高 ${yen(state.savingsPool)} / 総資産 ${yen(assets)}</div>
         </div>
 
         <button class="acc-header" onclick="toggleCollapse('balances')">
@@ -683,7 +703,7 @@
               <div class="tile"><div class="tile-label">支出合計</div><div class="tile-val amt-neg">${yen(expTotal)}</div></div>
               <div class="tile"><div class="tile-label">その月の収入</div><div class="tile-val amt-pos">${yen(incTotal)}</div></div>
               <div class="tile"><div class="tile-label">使えるお金</div><div class="tile-val">${yen(afterSavings)}</div></div>
-              <div class="tile"><div class="tile-label">収支差額</div><div class="tile-val">${yen(expTotal - incTotal)}</div></div>
+              <div class="tile"><div class="tile-label">収支差額</div><div class="tile-val">${yen(incTotal - expTotal)}</div></div>
             </div>
           </div>
         ` : ''}
@@ -792,30 +812,55 @@
     }
 
     function renderSavings() {
-      const totalSaved = state.savingsGoals.reduce((s, g) => s + (Number(g.saved) || 0), 0);
-      const totalTarget = state.savingsGoals.reduce((s, g) => s + (Number(g.target) || 0), 0);
-      const pct = totalTarget ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
+      const months = getAllAvailableMonths();
+      const surplus = monthSurplus(surplusMonth);
+      const curYm = fmtDate(new Date()).slice(0, 7);
+
       return `
         <div class="card">
-          <div class="card-title"><span>貯金残高</span><span class="pill ok">達成率 ${pct}%</span></div>
-          <div class="kpi-big">${yen(totalSaved)}</div>
-          <div class="bar"><div style="width:${pct}%;background:var(--green);"></div></div>
+          <div class="card-title">
+            <span>貯金残高（用途指定なし・累計プール）</span>
+            <span class="pill ok">定例 ${yen(state.savingsGoalMonthly)}/月</span>
+          </div>
+          <div class="kpi-big">${yen(state.savingsPool)}</div>
+          <div class="row-actions">
+            <button class="primary" onclick="addSavingsEntry('定例貯金', state.savingsGoalMonthly, '${curYm}', '毎月の定例貯金')">定例 ${yen(state.savingsGoalMonthly)} を加算</button>
+            <button class="ok" onclick="transferSurplusToSavings('${surplusMonth}')">${surplusMonth} の余り（${yen(Math.max(0, surplus))}）を貯金へ</button>
+          </div>
           <div class="grid-2">
-            <div class="tile"><div class="tile-label">目標合計</div><div class="tile-val">${yen(totalTarget)}</div></div>
-            <div class="tile"><div class="tile-label">毎月の貯金枠（手動入力可）</div><input type="number" class="num-inline" style="width:100%;margin-top:4px;" value="${state.savingsGoalMonthly}" onchange="state.savingsGoalMonthly=Number(this.value)||0;persistState(true);" /></div>
+            <div class="field">
+              <label>余り確認の対象月</label>
+              <select onchange="surplusMonth=this.value;render();">
+                ${months.map(m => `<option value="${m}" ${m===surplusMonth?'selected':''}>${m}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field">
+              <label>貯金残高を直接調整</label>
+              <input type="number" class="num-inline" style="width:100%;" value="${state.savingsPool}" onchange="state.savingsPool=Number(this.value)||0;persistState(true);" />
+            </div>
           </div>
         </div>
+
         <div class="card">
-          <div class="card-title"><span>目的別ゴール（現在額・目標額とも手動入力可）</span></div>
-          ${state.savingsGoals.map(g => `
-            <div class="tile">
-              <div class="card-title"><span>${g.purpose}</span><button class="danger" onclick="removeGoal('${g.id}')">削除</button></div>
-              <div class="grid-2" style="margin-top:6px;">
-                <div class="field"><label>現在</label><input type="number" value="${g.saved}" onchange="setGoalManual('${g.id}','saved',this.value)" /></div>
-                <div class="field"><label>目標</label><input type="number" value="${g.target}" onchange="setGoalManual('${g.id}','target',this.value)" /></div>
+          <div class="card-title"><span>特別に今月だけ追加（手動）</span></div>
+          <div class="grid-2">
+            <input type="number" id="extraSavingsAmt" placeholder="追加金額（円）" inputmode="numeric" />
+            <input type="text" id="extraSavingsNote" placeholder="メモ（例: ボーナス・臨時収入）" />
+          </div>
+          <button class="primary" onclick="addSavingsEntry('特別追加', document.getElementById('extraSavingsAmt').value, '${curYm}', document.getElementById('extraSavingsNote').value.trim())">特別に貯金残高を増やす</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>貯金増減ログ</span></div>
+          ${(state.savingsLogs || []).map(l => `
+            <div class="list-item">
+              <div>
+                <strong>${l.month} · ${l.type}</strong>
+                ${l.note ? `<div class="muted">${l.note}</div>` : ''}
               </div>
+              <strong class="amt-pos">+${yen(l.amount)}</strong>
             </div>
-          `).join('')}
+          `).join('') || '<div class="muted">履歴はありません</div>'}
         </div>
       `;
     }
@@ -832,6 +877,7 @@
       if (id === 'toolsModal') {
         document.getElementById('toolDefaultAccount').value = state.defaultAccount;
         document.getElementById('toolIncome').value = state.expectedMonthlyIncome;
+        document.getElementById('toolSavingsGoal').value = state.savingsGoalMonthly;
         document.getElementById('toolBudget').value = state.budgetMonthly;
       }
       document.getElementById(id).classList.add('open');
@@ -919,7 +965,6 @@
       b.amount = actual; b.paid = true;
       closeModal('reconModal'); persistState(true);
     }
-    function removeGoal(id) { state.savingsGoals = state.savingsGoals.filter(g => g.id !== id); persistState(true); }
     function exportJson() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
