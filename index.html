@@ -31,13 +31,16 @@
       margin: 0;
       padding: 0;
       width: 100%;
+      min-height: 100dvh;
       overflow-x: hidden;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
     }
     body {
-      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(74px + env(safe-area-inset-bottom));
     }
     header {
       position: sticky;
@@ -46,10 +49,11 @@
       background: rgba(15,17,21,0.96);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+      padding: calc(8px + env(safe-area-inset-top)) 12px 9px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
+      flex-shrink: 0;
     }
     .header-top {
       display: flex;
@@ -60,14 +64,17 @@
     }
     .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .brand img {
-      width: 30px; height: 30px; border-radius: 8px; object-fit: cover;
+      width: 28px; height: 28px; border-radius: 8px; object-fit: cover;
       background: #1e232d; border: 1px solid var(--border); flex-shrink: 0;
     }
-    .brand-title { font-weight: 700; font-size: 15px; line-height: 1.2; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-    .brand-sub { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .brand-title { font-weight: 700; font-size: 14px; line-height: 1.2; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+    .brand-sub {
+      font-size: 11px; color: var(--muted); white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; max-width: 112px;
+    }
     .header-controls {
       display: grid;
-      grid-template-columns: 1fr 1fr auto;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
       gap: 6px;
       width: 100%;
     }
@@ -84,7 +91,19 @@
     button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 700; }
     button.danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.5); color: #fca5a5; }
     button.ok { background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.5); color: #86efac; }
-    main { padding: 12px; display: flex; flex-direction: column; gap: 12px; max-width: 720px; margin: 0 auto; width: 100%; }
+    main {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 720px;
+      margin: 0 auto;
+      width: 100%;
+      flex: 1 0 auto;
+    }
+    main.compact-tab {
+      justify-content: flex-start;
+    }
     .card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
@@ -179,7 +198,7 @@
     <div class="header-top">
       <div class="brand">
         <img src="./IMG_9939.png" alt="アイコン" onerror="this.style.display='none'" />
-        <div class="brand-title">家計簿 2027 <span class="pill">v2.5</span></div>
+        <div class="brand-title">家計簿 2027 <span class="pill">v2.6</span></div>
       </div>
       <div class="brand-sub" id="backupStatus">バックアップ確認中</div>
     </div>
@@ -342,7 +361,7 @@
       document.head.appendChild(link);
     })();
 
-    const STORAGE_KEY = 'kakeibo_2027_v2_5';
+    const STORAGE_KEY = 'kakeibo_2027_v2_6';
     const BACKUP_KEY = 'kakeibo_2027_last_backup';
     const CREDIT_ACCOUNTS = ['PayPayクレジット', 'Amazonマスター', '三井住友VISA(NL)', 'Olive'];
     const ALL_ACCOUNTS = [
@@ -474,7 +493,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v2_4');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v2_5') || localStorage.getItem('kakeibo_2027_v2_4');
         if (!raw) return cloneDefault();
         return { ...cloneDefault(), ...JSON.parse(raw) };
       } catch { return cloneDefault(); }
@@ -534,6 +553,7 @@
         btn.classList.toggle('active', btn.dataset.tab === currentTab);
       });
       const app = document.getElementById('app');
+      app.classList.toggle('compact-tab', currentTab === 'home' || currentTab === 'plan');
       if (currentTab === 'home') app.innerHTML = renderHome();
       else if (currentTab === 'history') app.innerHTML = renderHistory();
       else if (currentTab === 'plan') app.innerHTML = renderPlan();
