@@ -59,7 +59,7 @@
       background: var(--surface-2); border: 1px solid var(--border);
       border-radius: 10px; padding: 7px 9px; font-size: 13px; min-width: 0;
     }
-    input.num-inline { width: 118px; text-align: right; padding: 5px 8px; font-size: 13px; }
+    input.num-inline { width: 118px; text-align: right; padding: 6px 8px; font-size: 14px; font-weight: 700; }
     button {
       background: var(--surface-2); border: 1px solid var(--border);
       border-radius: 10px; padding: 7px 10px; font-size: 12px; cursor: pointer; white-space: nowrap;
@@ -96,14 +96,12 @@
       background: #2c3342; border: 1px solid var(--border);
     }
     .stacked-seg { height: 100%; cursor: pointer; transition: opacity 0.2s ease; }
-    .stacked-seg.dim { opacity: 0.35; }
     .legend-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .legend-chip {
       display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px;
       border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
       font-size: 11px; cursor: pointer;
     }
-    .legend-chip.active { border-color: var(--accent); font-weight: 700; }
     .swatch { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
     .combo-wrap { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px; overflow-x: auto; }
     .combo-svg { width: 100%; min-width: 520px; height: 190px; display: block; }
@@ -163,7 +161,7 @@
     <div class="header-top">
       <div class="brand">
         <img src="./IMG_9939.png" alt="アイコン" onerror="this.style.display='none'" />
-        <div class="brand-title">家計簿 2027 <span class="pill">v2.9</span></div>
+        <div class="brand-title">家計簿 2027 <span class="pill">v2.10</span></div>
       </div>
       <div class="brand-sub" id="backupStatus">バックアップ確認中</div>
     </div>
@@ -317,14 +315,14 @@
       document.head.appendChild(link);
     })();
 
-    const STORAGE_KEY = 'kakeibo_2027_v2_9';
+    const STORAGE_KEY = 'kakeibo_2027_v2_10';
     const VIEW_KEY = 'kakeibo_2027_last_view_v2_7';
     const BACKUP_KEY = 'kakeibo_2027_last_backup';
     const CREDIT_ACCOUNTS = ['PayPayクレジット', 'Amazonマスター', '三井住友VISA(NL)', 'Olive'];
     const ALL_ACCOUNTS = [
       '現金', '三井住友銀行', 'PayPay', 'Amazonギフト残高',
-      'Suica', 'Vポイント', 'PayPayクレジット', 'Amazonマスター',
-      '三井住友VISA(NL)', 'Olive'
+      'Suica', 'Vポイント', 'Olive', '三井住友VISA(NL)',
+      'Amazonマスター', 'PayPayクレジット'
     ];
     const CAT_COLORS = {
       '食費': '#22c55e', '趣味': '#a855f7', '交通費': '#38bdf8',
@@ -429,8 +427,6 @@
     };
     let historyMonth = '2026-12';
     let selectedChartCat = '食費';
-    let drillMonth = null;
-    let drillCategory = null;
     let searchQuery = '';
     let sortDesc = true;
     let planMonthIdx = 2;
@@ -465,7 +461,7 @@
     function accLabel(isOpen) { return isOpen ? '閉じる ▴' : '開く ▾'; }
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v2_8');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v2_9') || localStorage.getItem('kakeibo_2027_v2_8');
         if (!raw) return cloneDefault();
         const parsed = JSON.parse(raw);
         const mergedBalances = { ...cloneDefault().balances, ...(parsed.balances || {}) };
@@ -488,7 +484,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       render();
     };
-    document.getElementById('yearFilter').onchange = () => { drillMonth = null; drillCategory = null; saveView(); render(); };
+    document.getElementById('yearFilter').onchange = () => { saveView(); render(); };
 
     const yen = n => '¥' + Math.round(Number(n || 0)).toLocaleString('ja-JP');
     const toggleCollapse = k => { collapse[k] = !collapse[k]; saveView(); render(); };
@@ -505,8 +501,9 @@
       const assets = Object.entries(state.balances)
         .filter(([k]) => !CREDIT_ACCOUNTS.includes(k))
         .reduce((s, [, v]) => s + v, 0);
-      const unpaid = state.billSchedules.filter(b => !b.paid).reduce((s, b) => s + b.amount, 0);
-      const afterBills = assets - unpaid;
+      // クレカ系は即時引き落とし前提のため、未払予定の二重控除をしない
+      const unpaid = 0;
+      const afterBills = assets;
       const afterSavings = afterBills - (Number(state.savingsGoalMonthly) || 0);
       return { assets, unpaid, afterBills, afterSavings };
     }
@@ -545,6 +542,7 @@
       const { assets, unpaid, afterBills, afterSavings } = getAvailableMoney();
       const todayStr = fmtDate(new Date());
       const dueToday = state.billSchedules.filter(b => !b.paid && b.date <= todayStr);
+      const scheduleSum = state.billSchedules.filter(b => !b.paid).reduce((s, b) => s + b.amount, 0);
 
       return `
         ${dueToday.length ? `
@@ -569,7 +567,7 @@
               <input type="number" class="num-inline" style="width:100%;margin-top:4px;" value="${state.balances['現金'] ?? 0}" onchange="setBalanceManual('現金', this.value)" />
             </div>
           </div>
-          <div class="muted">引落差引前 ${yen(afterBills)} / 総資産 ${yen(assets)} / 未払予定 ${yen(unpaid)}</div>
+          <div class="muted">引落差引前 ${yen(afterBills)} / 総資産 ${yen(assets)} / 未払控除 ${yen(unpaid)}</div>
         </div>
 
         <button class="acc-header" onclick="toggleCollapse('balances')">
@@ -590,7 +588,7 @@
         ` : ''}
 
         <button class="acc-header" onclick="toggleCollapse('bills')">
-          <span>引き落とし予定（未払 ${yen(unpaid)}）</span>
+          <span>引き落とし予定メモ（参考 ${yen(scheduleSum)}）</span>
           <span>${accLabel(collapse.bills)}</span>
         </button>
         ${collapse.bills ? `
