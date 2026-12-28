@@ -163,7 +163,7 @@
     <div class="header-top">
       <div class="brand">
         <img src="./IMG_9939.png" alt="アイコン" onerror="this.style.display='none'" />
-        <div class="brand-title">家計簿 2027 <span class="pill">v2.7</span></div>
+        <div class="brand-title">家計簿 2027 <span class="pill">v2.8</span></div>
       </div>
       <div class="brand-sub" id="backupStatus">バックアップ確認中</div>
     </div>
@@ -187,6 +187,44 @@
     <button data-tab="plan"><span>📅</span><span>予定表</span></button>
     <button data-tab="savings"><span>🐷</span><span>貯金</span></button>
   </nav>
+
+  <!-- 予定編集モーダル -->
+  <div class="modal-backdrop" id="planEditModal">
+    <div class="modal">
+      <div class="card-title">
+        <span>✏️ 予定を編集</span>
+        <button onclick="closeModal('planEditModal')">閉じる</button>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>対象月</label>
+          <select id="editPlanMonth"></select>
+        </div>
+        <div class="field">
+          <label>日付（空欄で未設定）</label>
+          <input type="date" id="editPlanDate" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>予定名</label>
+          <input type="text" id="editPlanTitle" placeholder="例: ヒゲ脱毛" />
+        </div>
+        <div class="field">
+          <label>金額（円）</label>
+          <input type="number" id="editPlanAmount" inputmode="numeric" />
+        </div>
+      </div>
+      <div class="field">
+        <label>メモ</label>
+        <input type="text" id="editPlanMemo" placeholder="優先度や補足など" />
+      </div>
+      <div class="row-actions">
+        <button class="primary" style="flex:1;" onclick="savePlanEdit()">保存する</button>
+        <button class="danger" onclick="deleteEditingPlan()">削除</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 記録追加モーダル（＋） -->
   <div class="modal-backdrop" id="txModal">
@@ -309,7 +347,7 @@
       document.head.appendChild(link);
     })();
 
-    const STORAGE_KEY = 'kakeibo_2027_v2_7';
+    const STORAGE_KEY = 'kakeibo_2027_v2_8';
     const VIEW_KEY = 'kakeibo_2027_last_view_v2_7';
     const BACKUP_KEY = 'kakeibo_2027_last_backup';
     const CREDIT_ACCOUNTS = ['PayPayクレジット', 'Amazonマスター', '三井住友VISA(NL)', 'Olive'];
@@ -427,6 +465,7 @@
     let sortDesc = true;
     let planMonthIdx = 2;
     let activeReconBillId = null;
+    let editingPlanId = null;
     let touchStartX = 0;
 
     function restoreView() {
@@ -456,7 +495,7 @@
     function accLabel(isOpen) { return isOpen ? '閉じる ▴' : '開く ▾'; }
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v2_7');
         if (!raw) return cloneDefault();
         return { ...cloneDefault(), ...JSON.parse(raw) };
       } catch { return cloneDefault(); }
@@ -511,22 +550,10 @@
       return Array.from(set).sort();
     }
 
-    function setBalanceManual(acc, val) {
-      state.balances[acc] = Number(val) || 0;
-      persistState(true);
-    }
-    function setBillManual(id, val) {
-      const b = state.billSchedules.find(x => x.id === id);
-      if (b) { b.amount = Number(val) || 0; persistState(true); }
-    }
-    function setRecurringManual(id, val) {
-      const r = state.recurring.find(x => x.id === id);
-      if (r) { r.amount = Number(val) || 0; persistState(true); }
-    }
-    function setGoalManual(id, field, val) {
-      const g = state.savingsGoals.find(x => x.id === id);
-      if (g) { g[field] = Number(val) || 0; persistState(true); }
-    }
+    function setBalanceManual(acc, val) { state.balances[acc] = Number(val) || 0; persistState(true); }
+    function setBillManual(id, val) { const b = state.billSchedules.find(x => x.id === id); if (b) { b.amount = Number(val) || 0; persistState(true); } }
+    function setRecurringManual(id, val) { const r = state.recurring.find(x => x.id === id); if (r) { r.amount = Number(val) || 0; persistState(true); } }
+    function setGoalManual(id, field, val) { const g = state.savingsGoals.find(x => x.id === id); if (g) { g[field] = Number(val) || 0; persistState(true); } }
 
     function render() {
       updateBackupBadge();
@@ -714,11 +741,80 @@
             <strong>${ym} の予定</strong>
             <button onclick="planMonthIdx=Math.min(MONTHS.length-1,planMonthIdx+1);saveView();render();">→</button>
           </div>
-          ${ordered.map(p => `<div class="list-item"><div><strong>${p.date?p.date.slice(5).replace('-','/'):'未設定'} ${p.title}</strong></div><strong class="amt-warn">${yen(p.amount)}</strong></div>`).join('')}
+          ${ordered.map(p => `
+            <div class="list-item">
+              <div style="min-width:0;">
+                <strong>${p.date?p.date.slice(5).replace('-','/'):'<span class="pill warn">未設定</span>'} ${p.title}</strong>
+                ${p.memo ? `<div class="muted">${p.memo}</div>` : ''}
+              </div>
+              <div class="row-actions">
+                <strong class="amt-warn">${yen(p.amount)}</strong>
+                <button onclick="openPlanEdit('${p.id}')">編集</button>
+              </div>
+            </div>
+          `).join('') || '<div class="muted">この月の予定はありません</div>'}
+          <div class="grid-2">
+            <input type="date" id="newPlanDate" />
+            <input type="number" id="newPlanAmount" placeholder="金額（円）" />
+          </div>
+          <div class="grid-2">
+            <input type="text" id="newPlanTitle" placeholder="予定名（日付空欄で未設定）" />
+            <input type="text" id="newPlanMemo" placeholder="メモ（任意）" />
+          </div>
+          <button class="primary" onclick="addPlanItem('${ym}')">予定を追加</button>
         </div>
         <button class="acc-header" onclick="toggleCollapse('fixedCosts')"><span>固定費（${yen(fixedSum)}/月・手動入力可）</span><span>${accLabel(collapse.fixedCosts)}</span></button>
         ${collapse.fixedCosts ? `<div class="acc-body">${state.recurring.map(r => `<div class="list-item"><div><strong>${r.name}</strong><div class="muted">${r.account}</div></div><input type="number" class="num-inline" value="${r.amount}" onchange="setRecurringManual('${r.id}', this.value)" /></div>`).join('')}</div>` : ''}
       `;
+    }
+
+    function openPlanEdit(id) {
+      const p = state.plannedItems.find(x => x.id === id);
+      if (!p) return;
+      editingPlanId = id;
+      const monthSel = document.getElementById('editPlanMonth');
+      const months = getAllAvailableMonths();
+      monthSel.innerHTML = months.map(m => `<option value="${m}" ${m===p.month?'selected':''}>${m}</option>`).join('');
+      document.getElementById('editPlanDate').value = p.date || '';
+      document.getElementById('editPlanTitle').value = p.title || '';
+      document.getElementById('editPlanAmount').value = p.amount || 0;
+      document.getElementById('editPlanMemo').value = p.memo || '';
+      openModal('planEditModal');
+    }
+
+    function savePlanEdit() {
+      const p = state.plannedItems.find(x => x.id === editingPlanId);
+      if (!p) return;
+      const title = document.getElementById('editPlanTitle').value.trim();
+      const amount = Number(document.getElementById('editPlanAmount').value);
+      if (!title || amount <= 0) return alert('予定名と金額を入力してください');
+      p.month = document.getElementById('editPlanMonth').value || p.month;
+      p.date = document.getElementById('editPlanDate').value || '';
+      p.title = title;
+      p.amount = amount;
+      p.memo = document.getElementById('editPlanMemo').value.trim();
+      const idx = MONTHS.indexOf(p.month);
+      if (idx >= 0) planMonthIdx = idx;
+      closeModal('planEditModal');
+      persistState(true);
+    }
+
+    function deleteEditingPlan() {
+      if (!editingPlanId) return;
+      state.plannedItems = state.plannedItems.filter(x => x.id !== editingPlanId);
+      editingPlanId = null;
+      closeModal('planEditModal');
+      persistState(true);
+    }
+
+    function addPlanItem(month) {
+      const date = document.getElementById('newPlanDate').value || '';
+      const amount = Number(document.getElementById('newPlanAmount').value);
+      const title = document.getElementById('newPlanTitle').value.trim();
+      const memo = document.getElementById('newPlanMemo').value.trim();
+      if (!amount || !title) return alert('予定名と金額を入力してください');
+      state.plannedItems.push({ id: 'p_' + Date.now(), month, date, title, amount, memo, open: false });
+      persistState(true);
     }
 
     function renderSavings() {
