@@ -163,7 +163,7 @@
     <div class="header-top">
       <div class="brand">
         <img src="./IMG_9939.png" alt="アイコン" onerror="this.style.display='none'" />
-        <div class="brand-title">家計簿 2027 <span class="pill">v2.8</span></div>
+        <div class="brand-title">家計簿 2027 <span class="pill">v2.9</span></div>
       </div>
       <div class="brand-sub" id="backupStatus">バックアップ確認中</div>
     </div>
@@ -196,29 +196,14 @@
         <button onclick="closeModal('planEditModal')">閉じる</button>
       </div>
       <div class="grid-2">
-        <div class="field">
-          <label>対象月</label>
-          <select id="editPlanMonth"></select>
-        </div>
-        <div class="field">
-          <label>日付（空欄で未設定）</label>
-          <input type="date" id="editPlanDate" />
-        </div>
+        <div class="field"><label>対象月</label><select id="editPlanMonth"></select></div>
+        <div class="field"><label>日付（空欄で未設定）</label><input type="date" id="editPlanDate" /></div>
       </div>
       <div class="grid-2">
-        <div class="field">
-          <label>予定名</label>
-          <input type="text" id="editPlanTitle" placeholder="例: ヒゲ脱毛" />
-        </div>
-        <div class="field">
-          <label>金額（円）</label>
-          <input type="number" id="editPlanAmount" inputmode="numeric" />
-        </div>
+        <div class="field"><label>予定名</label><input type="text" id="editPlanTitle" placeholder="例: ヒゲ脱毛" /></div>
+        <div class="field"><label>金額（円）</label><input type="number" id="editPlanAmount" inputmode="numeric" /></div>
       </div>
-      <div class="field">
-        <label>メモ</label>
-        <input type="text" id="editPlanMemo" placeholder="優先度や補足など" />
-      </div>
+      <div class="field"><label>メモ</label><input type="text" id="editPlanMemo" placeholder="優先度や補足など" /></div>
       <div class="row-actions">
         <button class="primary" style="flex:1;" onclick="savePlanEdit()">保存する</button>
         <button class="danger" onclick="deleteEditingPlan()">削除</button>
@@ -242,30 +227,15 @@
             <option value="transfer">振替（チャージ・移動）</option>
           </select>
         </div>
-        <div class="field">
-          <label>利用日（実際に使った日）</label>
-          <input type="date" id="txDate" />
-        </div>
+        <div class="field"><label>利用日（実際に使った日）</label><input type="date" id="txDate" /></div>
       </div>
       <div class="grid-2">
-        <div class="field">
-          <label>金額（円）</label>
-          <input type="number" id="txAmount" inputmode="numeric" placeholder="例: 1200" />
-        </div>
-        <div class="field" id="txCatField">
-          <label>カテゴリ</label>
-          <select id="txCategory"></select>
-        </div>
+        <div class="field"><label>金額（円）</label><input type="number" id="txAmount" inputmode="numeric" placeholder="例: 1200" /></div>
+        <div class="field" id="txCatField"><label>カテゴリ</label><select id="txCategory"></select></div>
       </div>
       <div class="grid-2" id="txAccountFields">
-        <div class="field">
-          <label id="txPayLabel">支払い方法</label>
-          <select id="txAccount" onchange="onTxAccountChange()"></select>
-        </div>
-        <div class="field" id="txToField" style="display:none;">
-          <label>振替先</label>
-          <select id="txToAccount"></select>
-        </div>
+        <div class="field"><label id="txPayLabel">支払い方法</label><select id="txAccount" onchange="onTxAccountChange()"></select></div>
+        <div class="field" id="txToField" style="display:none;"><label>振替先</label><select id="txToAccount"></select></div>
       </div>
       <div class="switch-row" id="smbcToggleRow">
         <div>
@@ -312,7 +282,7 @@
       <div class="field">
         <label>デフォルト支払い方法</label>
         <select id="toolDefaultAccount" onchange="state.defaultAccount=this.value;persistState(true);">
-          <option>Olive</option><option>三井住友銀行</option><option>PayPay</option><option>現金</option>
+          <option>現金</option><option>Olive</option><option>三井住友銀行</option><option>PayPay</option>
           <option>Amazonギフト残高</option><option>Suica</option><option>Vポイント</option>
           <option>PayPayクレジット</option><option>Amazonマスター</option><option>三井住友VISA(NL)</option>
         </select>
@@ -347,12 +317,12 @@
       document.head.appendChild(link);
     })();
 
-    const STORAGE_KEY = 'kakeibo_2027_v2_8';
+    const STORAGE_KEY = 'kakeibo_2027_v2_9';
     const VIEW_KEY = 'kakeibo_2027_last_view_v2_7';
     const BACKUP_KEY = 'kakeibo_2027_last_backup';
     const CREDIT_ACCOUNTS = ['PayPayクレジット', 'Amazonマスター', '三井住友VISA(NL)', 'Olive'];
     const ALL_ACCOUNTS = [
-      '三井住友銀行', 'PayPay', '現金', 'Amazonギフト残高',
+      '現金', '三井住友銀行', 'PayPay', 'Amazonギフト残高',
       'Suica', 'Vポイント', 'PayPayクレジット', 'Amazonマスター',
       '三井住友VISA(NL)', 'Olive'
     ];
@@ -392,16 +362,16 @@
       savingsGoalMonthly: 30000,
       expectedMonthlyIncome: 250000,
       balances: {
+        '現金': 63003,
         '三井住友銀行': 585811,
         'PayPay': 37349,
-        '現金': 63003,
         'Amazonギフト残高': 15180,
         'Suica': 821,
         'Vポイント': 2212,
+        'Olive': 75580,
         '三井住友VISA(NL)': 178278,
         'Amazonマスター': 8451,
-        'PayPayクレジット': 6916,
-        'Olive': 75580
+        'PayPayクレジット': 6916
       },
       categories: [
         { name: '食費', budget: 30000 }, { name: '趣味', budget: 20000 }, { name: '交通費', budget: 10000 },
@@ -495,9 +465,12 @@
     function accLabel(isOpen) { return isOpen ? '閉じる ▴' : '開く ▾'; }
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v2_7');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v2_8');
         if (!raw) return cloneDefault();
-        return { ...cloneDefault(), ...JSON.parse(raw) };
+        const parsed = JSON.parse(raw);
+        const mergedBalances = { ...cloneDefault().balances, ...(parsed.balances || {}) };
+        if (typeof mergedBalances['現金'] !== 'number') mergedBalances['現金'] = 63003;
+        return { ...cloneDefault(), ...parsed, balances: mergedBalances };
       } catch { return cloneDefault(); }
     }
     function persistState(pushUndo = false) {
@@ -591,9 +564,12 @@
               <div class="tile-label">三井住友銀行（手動入力可）</div>
               <input type="number" class="num-inline" style="width:100%;margin-top:4px;" value="${state.balances['三井住友銀行']}" onchange="setBalanceManual('三井住友銀行', this.value)" />
             </div>
-            <div class="tile"><div class="tile-label">引落差引前（総資産−未払）</div><div class="tile-val" style="color:var(--accent)">${yen(afterBills)}</div></div>
+            <div class="tile">
+              <div class="tile-label">現金（手動入力可）</div>
+              <input type="number" class="num-inline" style="width:100%;margin-top:4px;" value="${state.balances['現金'] ?? 0}" onchange="setBalanceManual('現金', this.value)" />
+            </div>
           </div>
-          <div class="muted">総資産 ${yen(assets)} / 未払予定 ${yen(unpaid)}</div>
+          <div class="muted">引落差引前 ${yen(afterBills)} / 総資産 ${yen(assets)} / 未払予定 ${yen(unpaid)}</div>
         </div>
 
         <button class="acc-header" onclick="toggleCollapse('balances')">
@@ -603,10 +579,10 @@
         ${collapse.balances ? `
           <div class="acc-body">
             <div class="grid-2">
-              ${Object.entries(state.balances).map(([k, v]) => `
+              ${ALL_ACCOUNTS.map(k => `
                 <div class="tile">
                   <div class="tile-label" style="color:${CREDIT_ACCOUNTS.includes(k) ? 'var(--orange)' : 'var(--muted)'}">${k}</div>
-                  <input type="number" class="num-inline" style="width:100%;margin-top:4px;" value="${v}" onchange="setBalanceManual('${k}', this.value)" />
+                  <input type="number" class="num-inline" style="width:100%;margin-top:4px;" value="${state.balances[k] ?? 0}" onchange="setBalanceManual('${k}', this.value)" />
                 </div>
               `).join('')}
             </div>
