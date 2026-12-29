@@ -25,6 +25,7 @@
       --red: #ef4444;
       --orange: #f97316;
       --blue: #38bdf8;
+      --nav-h: 58px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -32,18 +33,21 @@
       background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
     }
-    body { display: flex; flex-direction: column; padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+    body {
+      display: flex; flex-direction: column;
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px);
+    }
     header {
       position: sticky; top: 0; z-index: 20;
       background: rgba(15,17,21,0.96); backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: calc(8px + env(safe-area-inset-top)) 12px 9px;
-      display: flex; flex-direction: column; gap: 7px; flex-shrink: 0;
+      padding: calc(6px + env(safe-area-inset-top)) 12px 8px;
+      display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
     }
     .header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
     .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .brand img {
-      width: 28px; height: 28px; border-radius: 8px; object-fit: cover;
+      width: 26px; height: 26px; border-radius: 7px; object-fit: cover;
       background: #1e232d; border: 1px solid var(--border); flex-shrink: 0;
     }
     .brand-title { font-weight: 700; font-size: 14px; line-height: 1.2; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
@@ -59,7 +63,7 @@
       background: var(--surface-2); border: 1px solid var(--border);
       border-radius: 10px; padding: 7px 9px; font-size: 13px; min-width: 0;
     }
-    input.num-inline { width: 118px; text-align: right; padding: 6px 8px; font-size: 14px; font-weight: 700; }
+    input.num-inline { width: 112px; text-align: right; padding: 6px 8px; font-size: 14px; font-weight: 700; }
     button {
       background: var(--surface-2); border: 1px solid var(--border);
       border-radius: 10px; padding: 7px 10px; font-size: 12px; cursor: pointer; white-space: nowrap;
@@ -68,82 +72,90 @@
     button.danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.5); color: #fca5a5; }
     button.ok { background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.5); color: #86efac; }
     main {
-      padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px;
-      max-width: 720px; margin: 0 auto; width: 100%; flex: 1 0 auto;
+      padding: 10px 12px 10px; display: flex; flex-direction: column; gap: 9px;
+      max-width: 430px; margin: 0 auto; width: 100%; flex: 1 0 auto;
     }
     main.compact-tab { justify-content: flex-start; }
     .card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+      border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
     }
     .acc-header {
       width: 100%; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 13px 14px; display: flex; justify-content: space-between;
-      align-items: center; gap: 10px; font-weight: 700; font-size: 14px;
+      border-radius: 13px; padding: 11px 13px; display: flex; justify-content: space-between;
+      align-items: center; gap: 10px; font-weight: 700; font-size: 13px;
     }
-    .acc-body { display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
-    .card-title { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .muted { color: var(--muted); font-size: 12px; }
-    .kpi-big { font-size: 32px; font-weight: 800; color: var(--green); letter-spacing: -0.02em; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-width: 0; }
-    .tile-label { font-size: 11px; color: var(--muted); }
-    .tile-val { font-size: 15px; font-weight: 700; margin-top: 3px; word-break: break-word; }
+    .acc-body { display: flex; flex-direction: column; gap: 7px; padding-top: 2px; }
+    .card-title { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .kpi-big { font-size: 29px; font-weight: 800; color: var(--green); letter-spacing: -0.02em; line-height: 1.12; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 9px; min-width: 0; }
+    .tile-label { font-size: 10.5px; color: var(--muted); }
+    .tile-val { font-size: 14px; font-weight: 700; margin-top: 3px; word-break: break-word; }
     .stacked-bar {
-      height: 28px; width: 100%; display: flex; border-radius: 10px; overflow: hidden;
+      height: 26px; width: 100%; display: flex; border-radius: 10px; overflow: hidden;
       background: #2c3342; border: 1px solid var(--border);
     }
     .stacked-seg { height: 100%; cursor: pointer; transition: opacity 0.2s ease; }
     .combo-wrap { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px; overflow-x: auto; }
-    .combo-svg { width: 100%; min-width: 520px; height: 190px; display: block; }
-    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
+    .combo-svg { width: 100%; min-width: 520px; height: 185px; display: block; }
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
     .pill.warn { border-color: rgba(249,115,22,0.5); color: #fdba74; }
     .pill.ok { border-color: rgba(34,197,94,0.5); color: #86efac; }
     .list-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 9px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px;
     }
     .amt-pos { color: var(--green); font-weight: 700; }
     .amt-neg { color: var(--red); font-weight: 700; }
     .amt-warn { color: var(--orange); font-weight: 700; }
     .row-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .month-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    /* iPhone 17 最適化ボトムナビ */
     nav.bottom {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-      background: rgba(15,17,21,0.96); backdrop-filter: blur(12px);
+      background: rgba(15,17,21,0.96); backdrop-filter: blur(14px);
       border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(5, 1fr);
-      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: center; gap: 4px;
+      padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
     }
     nav.bottom button {
       background: transparent; border: none; display: flex; flex-direction: column;
-      align-items: center; gap: 2px; font-size: 11px; color: var(--muted); padding: 6px 2px;
+      align-items: center; justify-content: center; gap: 1px;
+      font-size: 10px; line-height: 1.15; color: var(--muted);
+      height: calc(var(--nav-h) - 10px); padding: 2px; border-radius: 11px;
     }
+    nav.bottom button span:first-child { font-size: 16px; line-height: 1.1; }
     nav.bottom button.active { color: var(--accent); font-weight: 700; }
     nav.bottom button.fab {
-      background: var(--accent); color: var(--accent-text); border-radius: 14px;
-      font-size: 20px; font-weight: 800; justify-content: center;
+      background: var(--accent); color: var(--accent-text); border-radius: 12px;
+      font-size: 21px; font-weight: 800; height: 42px;
     }
+
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.72);
       display: none; align-items: flex-end; justify-content: center;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto;
+      width: 100%; max-width: 430px; max-height: 88dvh; overflow-y: auto;
       background: var(--surface); border-top: 1px solid var(--border);
-      border-radius: 18px 18px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+      border-radius: 18px 18px 0 0; padding: 14px 14px calc(18px + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 9px;
     }
     .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 12px; color: var(--muted); }
+    .field label { font-size: 11px; color: var(--muted); }
     .switch-row {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
       padding: 8px 10px; background: var(--surface-2); border-radius: 10px; border: 1px solid var(--border);
     }
     .banner {
-      padding: 10px 12px; border-radius: 12px;
+      padding: 9px 11px; border-radius: 12px;
       background: rgba(249,115,22,0.14); border: 1px solid rgba(249,115,22,0.45);
-      font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 11.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
   </style>
 </head>
@@ -152,7 +164,7 @@
     <div class="header-top">
       <div class="brand">
         <img src="./IMG_9939.png" alt="アイコン" onerror="this.style.display='none'" />
-        <div class="brand-title">家計簿 2027 <span class="pill">v3.1</span></div>
+        <div class="brand-title">家計簿 2027 <span class="pill">v3.2</span></div>
       </div>
       <div class="brand-sub" id="backupStatus">バックアップ確認中</div>
     </div>
@@ -307,11 +319,10 @@
       document.head.appendChild(link);
     })();
 
-    const STORAGE_KEY = 'kakeibo_2027_v3_1';
+    const STORAGE_KEY = 'kakeibo_2027_v3_2';
     const VIEW_KEY = 'kakeibo_2027_last_view_v2_7';
     const BACKUP_KEY = 'kakeibo_2027_last_backup';
     const CREDIT_ACCOUNTS = ['PayPayクレジット', 'Amazonマスター', '三井住友VISA(NL)', '三井住友VISAカード(NL)', 'Olive'];
-    const DEBIT_CARD_KEYS = ['PayPayクレジット', 'Olive', '三井住友VISA(NL)', '三井住友VISAカード(NL)', 'Amazonマスター'];
     const EXTRA_CASH_KEYS = ['現金', 'PayPay', 'Amazonギフト残高', 'Suica', 'Vポイント'];
     const ALL_ACCOUNTS = [
       '現金', '三井住友銀行', 'PayPay', 'Amazonギフト残高',
@@ -457,7 +468,7 @@
     function accLabel(isOpen) { return isOpen ? '閉じる ▴' : '開く ▾'; }
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v3_0') || localStorage.getItem('kakeibo_2027_v2_10');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v3_1') || localStorage.getItem('kakeibo_2027_v3_0');
         if (!raw) return cloneDefault();
         const parsed = JSON.parse(raw);
         const mergedBalances = { ...cloneDefault().balances, ...(parsed.balances || {}) };
@@ -506,7 +517,6 @@
         const key = b.account === '三井住友VISAカード(NL)' ? '三井住友VISA(NL)' : b.account;
         unpaidByAccount[key] = (unpaidByAccount[key] || 0) + (Number(b.amount) || 0);
       });
-      // billSchedules に未払予定がある口座はそちらを優先し、なければ残高（クレカ利用額）をフォールバック
       const targets = ['PayPayクレジット', 'Olive', '三井住友VISA(NL)', 'Amazonマスター'];
       return targets.reduce((sum, acc) => {
         const alt = acc === '三井住友VISA(NL)' ? (unpaidByAccount['三井住友VISAカード(NL)'] || 0) : 0;
@@ -628,21 +638,21 @@
             <span class="pill">貯金枠 -${yen(savingsGoal)}</span>
           </div>
           <div class="kpi-big" style="color:${available < 0 ? 'var(--red)' : 'var(--green)'}">${yen(available)}</div>
-          <div class="muted">三井住友 ${yen(smbc)} − 4カード引落 ${yen(cardDebits)} − 貯金枠 ${yen(savingsGoal)} + 現金/PayPay/ギフト/Suica/V ${yen(extraCash)}</div>
+          <div class="muted">三井住友 ${yen(smbc)} − 4カード ${yen(cardDebits)} − 貯金 ${yen(savingsGoal)} + 手元/P/G/S/V ${yen(extraCash)}</div>
           <div class="grid-2">
             <div class="tile">
-              <div class="tile-label">三井住友銀行（手動入力可）</div>
+              <div class="tile-label">三井住友銀行</div>
               <input type="number" class="num-inline" style="width:100%;margin-top:4px;" value="${state.balances['三井住友銀行']}" onchange="setBalanceManual('三井住友銀行', this.value)" />
             </div>
             <div class="tile">
-              <div class="tile-label">現金（手動入力可）</div>
+              <div class="tile-label">現金</div>
               <input type="number" class="num-inline" style="width:100%;margin-top:4px;" value="${state.balances['現金'] ?? 0}" onchange="setBalanceManual('現金', this.value)" />
             </div>
           </div>
         </div>
 
         <button class="acc-header" onclick="toggleCollapse('balances')">
-          <span>支払い方法・残高（全項目手動入力可）</span>
+          <span>支払い方法・残高（手動入力可）</span>
           <span>${accLabel(collapse.balances)}</span>
         </button>
         ${collapse.balances ? `
@@ -659,7 +669,7 @@
         ` : ''}
 
         <button class="acc-header" onclick="toggleCollapse('bills')">
-          <span>引き落とし予定（4カード未払 ${yen(scheduleSum)}）</span>
+          <span>引き落とし予定（未払 ${yen(scheduleSum)}）</span>
           <span>${accLabel(collapse.bills)}</span>
         </button>
         ${collapse.bills ? `
