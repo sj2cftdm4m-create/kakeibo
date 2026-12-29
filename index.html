@@ -152,7 +152,7 @@
     <div class="header-top">
       <div class="brand">
         <img src="./IMG_9939.png" alt="アイコン" onerror="this.style.display='none'" />
-        <div class="brand-title">家計簿 2027 <span class="pill">v3.0</span></div>
+        <div class="brand-title">家計簿 2027 <span class="pill">v3.1</span></div>
       </div>
       <div class="brand-sub" id="backupStatus">バックアップ確認中</div>
     </div>
@@ -307,10 +307,12 @@
       document.head.appendChild(link);
     })();
 
-    const STORAGE_KEY = 'kakeibo_2027_v3_0';
+    const STORAGE_KEY = 'kakeibo_2027_v3_1';
     const VIEW_KEY = 'kakeibo_2027_last_view_v2_7';
     const BACKUP_KEY = 'kakeibo_2027_last_backup';
-    const CREDIT_ACCOUNTS = ['PayPayクレジット', 'Amazonマスター', '三井住友VISA(NL)', 'Olive'];
+    const CREDIT_ACCOUNTS = ['PayPayクレジット', 'Amazonマスター', '三井住友VISA(NL)', '三井住友VISAカード(NL)', 'Olive'];
+    const DEBIT_CARD_KEYS = ['PayPayクレジット', 'Olive', '三井住友VISA(NL)', '三井住友VISAカード(NL)', 'Amazonマスター'];
+    const EXTRA_CASH_KEYS = ['現金', 'PayPay', 'Amazonギフト残高', 'Suica', 'Vポイント'];
     const ALL_ACCOUNTS = [
       '現金', '三井住友銀行', 'PayPay', 'Amazonギフト残高',
       'Suica', 'Vポイント', 'Olive', '三井住友VISA(NL)',
@@ -337,7 +339,7 @@
     function calcBillingDate(account, txDateStr) {
       const d = new Date(txDateStr + 'T00:00:00');
       let y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
-      if (account === '三井住友VISA(NL)') {
+      if (account === '三井住友VISA(NL)' || account === '三井住友VISAカード(NL)') {
         if (day >= 16) m += 1;
         return nextBusinessDay(fmtDate(new Date(y, m + 1, 10)));
       }
@@ -352,6 +354,10 @@
       savingsGoalMonthly: 50000,
       expectedMonthlyIncome: 180000,
       savingsPool: 40000,
+      savingsAllocations: [
+        { id: 'a1', label: '生活防衛・予備', amount: 20000, memo: '手元待機' },
+        { id: 'a2', label: '自己投資・イベント', amount: 10000, memo: '任意枠' }
+      ],
       savingsLogs: [
         { id: 's0', month: '2026-12', type: '初期残高', amount: 40000, note: '開始時プール' }
       ],
@@ -451,7 +457,7 @@
     function accLabel(isOpen) { return isOpen ? '閉じる ▴' : '開く ▾'; }
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v2_10') || localStorage.getItem('kakeibo_2027_v2_9');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v3_0') || localStorage.getItem('kakeibo_2027_v2_10');
         if (!raw) return cloneDefault();
         const parsed = JSON.parse(raw);
         const mergedBalances = { ...cloneDefault().balances, ...(parsed.balances || {}) };
@@ -461,6 +467,7 @@
           ...parsed,
           balances: mergedBalances,
           savingsPool: typeof parsed.savingsPool === 'number' ? parsed.savingsPool : 40000,
+          savingsAllocations: Array.isArray(parsed.savingsAllocations) ? parsed.savingsAllocations : cloneDefault().savingsAllocations,
           savingsLogs: Array.isArray(parsed.savingsLogs) ? parsed.savingsLogs : cloneDefault().savingsLogs
         };
       } catch { return cloneDefault(); }
@@ -493,14 +500,37 @@
       el.textContent = `最終控え: ${days}日前`;
     }
 
+    function getCardDebitTotal() {
+      const unpaidByAccount = {};
+      state.billSchedules.filter(b => !b.paid).forEach(b => {
+        const key = b.account === '三井住友VISAカード(NL)' ? '三井住友VISA(NL)' : b.account;
+        unpaidByAccount[key] = (unpaidByAccount[key] || 0) + (Number(b.amount) || 0);
+      });
+      // billSchedules に未払予定がある口座はそちらを優先し、なければ残高（クレカ利用額）をフォールバック
+      const targets = ['PayPayクレジット', 'Olive', '三井住友VISA(NL)', 'Amazonマスター'];
+      return targets.reduce((sum, acc) => {
+        const alt = acc === '三井住友VISA(NL)' ? (unpaidByAccount['三井住友VISAカード(NL)'] || 0) : 0;
+        const scheduled = (unpaidByAccount[acc] || 0) + alt;
+        if (scheduled > 0) return sum + scheduled;
+        const bal = Number(state.balances[acc] || 0) + (acc === '三井住友VISA(NL)' ? Number(state.balances['三井住友VISAカード(NL)'] || 0) : 0);
+        return sum + bal;
+      }, 0);
+    }
+
+    function getExtraCashTotal() {
+      return EXTRA_CASH_KEYS.reduce((s, k) => s + (Number(state.balances[k]) || 0), 0);
+    }
+
     function getAvailableMoney() {
+      const smbc = Number(state.balances['三井住友銀行']) || 0;
+      const cardDebits = getCardDebitTotal();
+      const savingsGoal = Number(state.savingsGoalMonthly) || 0;
+      const extraCash = getExtraCashTotal();
+      const available = smbc - cardDebits - savingsGoal + extraCash;
       const assets = Object.entries(state.balances)
         .filter(([k]) => !CREDIT_ACCOUNTS.includes(k))
-        .reduce((s, [, v]) => s + v, 0);
-      const unpaid = 0;
-      const afterBills = assets;
-      const afterSavings = afterBills - (Number(state.savingsGoalMonthly) || 0);
-      return { assets, unpaid, afterBills, afterSavings };
+        .reduce((s, [, v]) => s + (Number(v) || 0), 0);
+      return { smbc, cardDebits, savingsGoal, extraCash, available, assets };
     }
 
     function getAllAvailableMonths() {
@@ -541,6 +571,27 @@
       addSavingsEntry('前月余り繰入', surplus, ym, `${ym}の余りを貯金に回す`);
     }
 
+    function addAllocation() {
+      const label = (document.getElementById('newAllocLabel').value || '').trim();
+      const amount = Number(document.getElementById('newAllocAmt').value) || 0;
+      const memo = (document.getElementById('newAllocMemo').value || '').trim();
+      if (!label) return alert('振り分け先名を入力してください');
+      state.savingsAllocations.push({ id: 'a_' + Date.now(), label, amount, memo });
+      persistState(true);
+    }
+
+    function updateAllocation(id, field, val) {
+      const item = state.savingsAllocations.find(x => x.id === id);
+      if (!item) return;
+      item[field] = field === 'amount' ? (Number(val) || 0) : val;
+      persistState(true);
+    }
+
+    function removeAllocation(id) {
+      state.savingsAllocations = state.savingsAllocations.filter(x => x.id !== id);
+      persistState(true);
+    }
+
     function setBalanceManual(acc, val) { state.balances[acc] = Number(val) || 0; persistState(true); }
     function setBillManual(id, val) { const b = state.billSchedules.find(x => x.id === id); if (b) { b.amount = Number(val) || 0; persistState(true); } }
     function setRecurringManual(id, val) { const r = state.recurring.find(x => x.id === id); if (r) { r.amount = Number(val) || 0; persistState(true); } }
@@ -559,7 +610,7 @@
     }
 
     function renderHome() {
-      const { assets, unpaid, afterBills, afterSavings } = getAvailableMoney();
+      const { smbc, cardDebits, savingsGoal, extraCash, available } = getAvailableMoney();
       const todayStr = fmtDate(new Date());
       const dueToday = state.billSchedules.filter(b => !b.paid && b.date <= todayStr);
       const scheduleSum = state.billSchedules.filter(b => !b.paid).reduce((s, b) => s + b.amount, 0);
@@ -573,10 +624,11 @@
         ` : ''}
         <div class="card">
           <div class="card-title">
-            <span>今使えるお金（貯金枠差し引き後）</span>
-            <span class="pill">貯金枠 -${yen(state.savingsGoalMonthly)}</span>
+            <span>今使えるお金</span>
+            <span class="pill">貯金枠 -${yen(savingsGoal)}</span>
           </div>
-          <div class="kpi-big">${yen(afterSavings)}</div>
+          <div class="kpi-big" style="color:${available < 0 ? 'var(--red)' : 'var(--green)'}">${yen(available)}</div>
+          <div class="muted">三井住友 ${yen(smbc)} − 4カード引落 ${yen(cardDebits)} − 貯金枠 ${yen(savingsGoal)} + 現金/PayPay/ギフト/Suica/V ${yen(extraCash)}</div>
           <div class="grid-2">
             <div class="tile">
               <div class="tile-label">三井住友銀行（手動入力可）</div>
@@ -587,7 +639,6 @@
               <input type="number" class="num-inline" style="width:100%;margin-top:4px;" value="${state.balances['現金'] ?? 0}" onchange="setBalanceManual('現金', this.value)" />
             </div>
           </div>
-          <div class="muted">月収見込 ${yen(state.expectedMonthlyIncome)} / 貯金残高 ${yen(state.savingsPool)} / 総資産 ${yen(assets)}</div>
         </div>
 
         <button class="acc-header" onclick="toggleCollapse('balances')">
@@ -608,7 +659,7 @@
         ` : ''}
 
         <button class="acc-header" onclick="toggleCollapse('bills')">
-          <span>引き落とし予定メモ（参考 ${yen(scheduleSum)}）</span>
+          <span>引き落とし予定（4カード未払 ${yen(scheduleSum)}）</span>
           <span>${accLabel(collapse.bills)}</span>
         </button>
         ${collapse.bills ? `
@@ -674,7 +725,7 @@
       const mTx = state.transactions.filter(t => t.date.startsWith(ym));
       const expTotal = mTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
       const incTotal = mTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-      const { afterSavings } = getAvailableMoney();
+      const { available } = getAvailableMoney();
       const q = searchQuery.trim().toLowerCase();
       const filtered = state.transactions
         .filter(t => (yf === 'ALL' || t.date.startsWith(yf + '-')) && (!q || [t.tag, t.memo, t.category, t.account, t.date].filter(Boolean).join(' ').toLowerCase().includes(q)))
@@ -702,7 +753,7 @@
             <div class="grid-2">
               <div class="tile"><div class="tile-label">支出合計</div><div class="tile-val amt-neg">${yen(expTotal)}</div></div>
               <div class="tile"><div class="tile-label">その月の収入</div><div class="tile-val amt-pos">${yen(incTotal)}</div></div>
-              <div class="tile"><div class="tile-label">使えるお金</div><div class="tile-val">${yen(afterSavings)}</div></div>
+              <div class="tile"><div class="tile-label">使えるお金</div><div class="tile-val">${yen(available)}</div></div>
               <div class="tile"><div class="tile-label">収支差額</div><div class="tile-val">${yen(incTotal - expTotal)}</div></div>
             </div>
           </div>
@@ -815,14 +866,27 @@
       const months = getAllAvailableMonths();
       const surplus = monthSurplus(surplusMonth);
       const curYm = fmtDate(new Date()).slice(0, 7);
+      const pool = Number(state.savingsPool) || 0;
+      const allocated = (state.savingsAllocations || []).reduce((s, a) => s + (Number(a.amount) || 0), 0);
+      const unallocated = pool - allocated;
 
       return `
         <div class="card">
           <div class="card-title">
-            <span>貯金残高（用途指定なし・累計プール）</span>
-            <span class="pill ok">定例 ${yen(state.savingsGoalMonthly)}/月</span>
+            <span>現状の貯金残高</span>
+            <span class="pill ${unallocated < 0 ? 'warn' : 'ok'}">未振り分け ${yen(unallocated)}</span>
           </div>
-          <div class="kpi-big">${yen(state.savingsPool)}</div>
+          <div class="kpi-big">${yen(pool)}</div>
+          <div class="grid-2">
+            <div class="tile">
+              <div class="tile-label">貯金残高（手動編集）</div>
+              <input type="number" class="num-inline" style="width:100%;margin-top:4px;" value="${pool}" onchange="state.savingsPool=Number(this.value)||0;persistState(true);" />
+            </div>
+            <div class="tile">
+              <div class="tile-label">振り分け済み / 未振り分け</div>
+              <div class="tile-val" style="color:${unallocated < 0 ? 'var(--orange)' : 'var(--accent)'}">${yen(allocated)} / ${yen(unallocated)}</div>
+            </div>
+          </div>
           <div class="row-actions">
             <button class="primary" onclick="addSavingsEntry('定例貯金', state.savingsGoalMonthly, '${curYm}', '毎月の定例貯金')">定例 ${yen(state.savingsGoalMonthly)} を加算</button>
             <button class="ok" onclick="transferSurplusToSavings('${surplusMonth}')">${surplusMonth} の余り（${yen(Math.max(0, surplus))}）を貯金へ</button>
@@ -835,19 +899,40 @@
               </select>
             </div>
             <div class="field">
-              <label>貯金残高を直接調整</label>
-              <input type="number" class="num-inline" style="width:100%;" value="${state.savingsPool}" onchange="state.savingsPool=Number(this.value)||0;persistState(true);" />
+              <label>特別追加（円）</label>
+              <div class="row-actions">
+                <input type="number" id="extraSavingsAmt" placeholder="金額" inputmode="numeric" style="flex:1;" />
+                <button onclick="addSavingsEntry('特別追加', document.getElementById('extraSavingsAmt').value, '${curYm}', '手動追加')">追加</button>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-title"><span>特別に今月だけ追加（手動）</span></div>
-          <div class="grid-2">
-            <input type="number" id="extraSavingsAmt" placeholder="追加金額（円）" inputmode="numeric" />
-            <input type="text" id="extraSavingsNote" placeholder="メモ（例: ボーナス・臨時収入）" />
+          <div class="card-title">
+            <span>貯金残高の振り分け（手動編集）</span>
+            <span class="muted">合計 ${yen(allocated)}</span>
           </div>
-          <button class="primary" onclick="addSavingsEntry('特別追加', document.getElementById('extraSavingsAmt').value, '${curYm}', document.getElementById('extraSavingsNote').value.trim())">特別に貯金残高を増やす</button>
+          ${(state.savingsAllocations || []).map(a => `
+            <div class="tile" style="display:flex;flex-direction:column;gap:6px;">
+              <div class="grid-2">
+                <input type="text" value="${a.label}" placeholder="枠名" onchange="updateAllocation('${a.id}','label',this.value)" />
+                <input type="number" class="num-inline" style="width:100%;" value="${a.amount}" onchange="updateAllocation('${a.id}','amount',this.value)" />
+              </div>
+              <div class="row-actions">
+                <input type="text" style="flex:1;" value="${a.memo || ''}" placeholder="メモ" onchange="updateAllocation('${a.id}','memo',this.value)" />
+                <button class="danger" onclick="removeAllocation('${a.id}')">削除</button>
+              </div>
+            </div>
+          `).join('')}
+          <div class="grid-2">
+            <input type="text" id="newAllocLabel" placeholder="新しい振り分け先（例: 旅行・引越）" />
+            <input type="number" id="newAllocAmt" placeholder="金額（円）" inputmode="numeric" />
+          </div>
+          <div class="row-actions">
+            <input type="text" id="newAllocMemo" style="flex:1;" placeholder="メモ（任意）" />
+            <button class="primary" onclick="addAllocation()">振り分け枠を追加</button>
+          </div>
         </div>
 
         <div class="card">
