@@ -164,7 +164,7 @@
     <div class="header-top">
       <div class="brand">
         <img src="./IMG_9939.png" alt="アイコン" onerror="this.style.display='none'" />
-        <div class="brand-title">家計簿 2027 <span class="pill">v3.2</span></div>
+        <div class="brand-title">家計簿 2027 <span class="pill">v3.3</span></div>
       </div>
       <div class="brand-sub" id="backupStatus">バックアップ確認中</div>
     </div>
@@ -240,10 +240,10 @@
       </div>
       <div class="switch-row" id="smbcToggleRow">
         <div>
-          <div style="font-size:13px;font-weight:700;">三井住友銀行から即時引き落とし</div>
-          <div class="muted">Olive・VISA(NL)・Amazonマスター・PayPayクレジットはデフォルトON。</div>
+          <div style="font-size:13px;font-weight:700;">三井住友銀行から今すぐ引く</div>
+          <div class="muted">カードはOFF推奨（引落日に銀行から減り、今使えるお金だけ即時減ります）</div>
         </div>
-        <input type="checkbox" id="txSmbcDebit" checked style="width:20px;height:20px;" />
+        <input type="checkbox" id="txSmbcDebit" style="width:20px;height:20px;" />
       </div>
       <div class="grid-2">
         <div class="field"><label>メモ</label><input type="text" id="txMemo" placeholder="例: コープ、ラーメン" /></div>
@@ -257,19 +257,19 @@
   <div class="modal-backdrop" id="reconModal">
     <div class="modal">
       <div class="card-title">
-        <span>🏦 引き落とし額の確認・調整</span>
+        <span>🏦 引き落とし額の確認・確定</span>
         <button onclick="closeModal('reconModal')">閉じる</button>
       </div>
-      <div class="muted" id="reconDesc">アプリ上の引き落とし見込額と、実際の引き落とし額を見比べて差額を反映します。</div>
+      <div class="muted" id="reconDesc">確定を押したタイミングで、実際の引き落とし額を三井住友銀行の残高から差し引きます。</div>
       <div class="grid-2">
         <div class="tile"><div class="tile-label">アプリ上の引き落とし見込額</div><div class="tile-val" id="reconExpected">¥0</div></div>
-        <div class="tile"><div class="tile-label">反映される差額（実績 − 見込）</div><div class="tile-val" id="reconDiff">¥0</div></div>
+        <div class="tile"><div class="tile-label">見込との差額（実績 − 見込）</div><div class="tile-val" id="reconDiff">¥0</div></div>
       </div>
       <div class="field">
         <label>実際の引き落とし額（手動入力可）</label>
         <input type="number" id="reconActualInput" inputmode="numeric" oninput="updateReconDiff()" />
       </div>
-      <button class="primary" onclick="applyRecon()">確定して三井住友銀行の差額を反映</button>
+      <button class="primary" onclick="applyRecon()">確定して三井住友銀行から引き落とす</button>
     </div>
   </div>
 
@@ -319,7 +319,7 @@
       document.head.appendChild(link);
     })();
 
-    const STORAGE_KEY = 'kakeibo_2027_v3_2';
+    const STORAGE_KEY = 'kakeibo_2027_v3_3';
     const VIEW_KEY = 'kakeibo_2027_last_view_v2_7';
     const BACKUP_KEY = 'kakeibo_2027_last_backup';
     const CREDIT_ACCOUNTS = ['PayPayクレジット', 'Amazonマスター', '三井住友VISA(NL)', '三井住友VISAカード(NL)', 'Olive'];
@@ -410,16 +410,16 @@
         { id: 'p2', month: '2027-01', date: '2027-01-15', title: '友人との食事', amount: 8000, memo: '交際費', open: false }
       ],
       transactions: [
-        { id: 't101', date: '2026-12-28', type: 'expense', category: '食費', tag: '', memo: 'コープ', account: 'Olive', amount: 1092, smbcDebit: true },
+        { id: 't101', date: '2026-12-28', type: 'expense', category: '食費', tag: '', memo: 'コープ', account: 'Olive', amount: 1092, smbcDebit: false },
         { id: 't102', date: '2026-12-28', type: 'income', category: 'その他', tag: '給料', memo: '12月', account: '三井住友銀行', amount: 180000, smbcDebit: false },
         { id: 't103', date: '2026-12-27', type: 'transfer', category: '移動/チャージ', tag: '交通費', memo: '', account: 'PayPayクレジット', toAccount: 'Suica', amount: 1000, smbcDebit: false },
         { id: 't104', date: '2026-12-27', type: 'expense', category: '趣味', tag: '競馬', memo: '', account: '三井住友銀行', amount: 30000, smbcDebit: false },
-        { id: 't105', date: '2026-12-27', type: 'expense', category: '食費', tag: '昼食', memo: 'オムライス', account: 'Olive', amount: 1584, smbcDebit: true },
+        { id: 't105', date: '2026-12-27', type: 'expense', category: '食費', tag: '昼食', memo: 'オムライス', account: 'Olive', amount: 1584, smbcDebit: false },
         { id: 't106', date: '2026-12-27', type: 'expense', category: '交通費', tag: '', memo: '', account: 'Suica', amount: 840, smbcDebit: false },
-        { id: 't1', date: '2026-12-26', type: 'expense', category: 'その他', tag: '#クリーニング', memo: 'ポニークリーニング', account: 'Olive', amount: 1144, smbcDebit: true },
+        { id: 't1', date: '2026-12-26', type: 'expense', category: 'その他', tag: '#クリーニング', memo: 'ポニークリーニング', account: 'Olive', amount: 1144, smbcDebit: false },
         { id: 't2', date: '2026-12-26', type: 'income', category: 'その他', tag: '#旅行補助', memo: '山崎', account: '現金', amount: 5000, smbcDebit: false },
-        { id: 't3', date: '2026-12-26', type: 'expense', category: '趣味', tag: '#課金', memo: 'ゼンゼロ', account: '三井住友VISA(NL)', amount: 11465, smbcDebit: true },
-        { id: 't4', date: '2026-12-25', type: 'expense', category: '食費', tag: '#コープ', memo: 'コープ', account: 'Olive', amount: 1891, smbcDebit: true }
+        { id: 't3', date: '2026-12-26', type: 'expense', category: '趣味', tag: '#課金', memo: 'ゼンゼロ', account: '三井住友VISA(NL)', amount: 11465, smbcDebit: false },
+        { id: 't4', date: '2026-12-25', type: 'expense', category: '食費', tag: '#コープ', memo: 'コープ', account: 'Olive', amount: 1891, smbcDebit: false }
       ]
     };
 
@@ -468,7 +468,7 @@
     function accLabel(isOpen) { return isOpen ? '閉じる ▴' : '開く ▾'; }
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v3_1') || localStorage.getItem('kakeibo_2027_v3_0');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kakeibo_2027_v3_2') || localStorage.getItem('kakeibo_2027_v3_1');
         if (!raw) return cloneDefault();
         const parsed = JSON.parse(raw);
         const mergedBalances = { ...cloneDefault().balances, ...(parsed.balances || {}) };
@@ -628,8 +628,8 @@
       return `
         ${dueToday.length ? `
           <div class="banner">
-            <div><strong>引き落とし確認 ${dueToday.length} 件</strong><br/>見込額と実績額を見比べて調整できます。</div>
-            <button class="primary" onclick="openRecon('${dueToday[0].id}')">調整</button>
+            <div><strong>引き落とし確認 ${dueToday.length} 件</strong><br/>確定すると三井住友銀行から引き落とされます。</div>
+            <button class="primary" onclick="openRecon('${dueToday[0].id}')">確定</button>
           </div>
         ` : ''}
         <div class="card">
@@ -678,11 +678,11 @@
               <div class="list-item">
                 <div>
                   <strong>${b.date.slice(5).replace('-','/')} ${b.account}</strong>
-                  <div class="muted">${b.paid ? '済' : '予定'}</div>
+                  <div class="muted">${b.paid ? '引落済' : '予定（未引落）'}</div>
                 </div>
                 <div class="row-actions">
                   <input type="number" class="num-inline" value="${b.amount}" onchange="setBillManual('${b.id}', this.value)" />
-                  <button onclick="openRecon('${b.id}')">調整</button>
+                  <button onclick="openRecon('${b.id}')">${b.paid ? '再調整' : '確定'}</button>
                 </div>
               </div>
             `).join('')}
@@ -996,8 +996,8 @@
       document.getElementById('smbcToggleRow').style.display = t === 'expense' ? 'flex' : 'none';
     }
     function onTxAccountChange() {
-      const acc = document.getElementById('txAccount').value;
-      document.getElementById('txSmbcDebit').checked = CREDIT_ACCOUNTS.includes(acc);
+      // v3.3: カード利用時は三井住友銀行から即時引かず、引き落とし確定時に引くためデフォルトOFF
+      document.getElementById('txSmbcDebit').checked = false;
     }
     function saveTx() {
       const amount = Number(document.getElementById('txAmount').value);
@@ -1015,11 +1015,15 @@
       if (type === 'expense') {
         if (CREDIT_ACCOUNTS.includes(account)) {
           state.balances[account] = (state.balances[account] || 0) + amount;
-          if (smbcDebit) state.balances['三井住友銀行'] = (state.balances['三井住友銀行'] || 0) - amount;
-          const payDate = calcBillingDate(account, date);
-          const ex = state.billSchedules.find(b => b.date === payDate && b.account === account && !b.paid);
-          if (ex) ex.amount += amount;
-          else state.billSchedules.push({ id: 'b_' + Date.now(), date: payDate, account, amount, paid: false, adjustedDiff: 0 });
+          if (smbcDebit) {
+            state.balances['三井住友銀行'] = (state.balances['三井住友銀行'] || 0) - amount;
+          } else {
+            // 未払予定に追加 → 「今使えるお金」だけリアルタイムで減り、銀行残高は引き落とし日まで維持
+            const payDate = calcBillingDate(account, date);
+            const ex = state.billSchedules.find(b => b.date === payDate && b.account === account && !b.paid);
+            if (ex) ex.amount += amount;
+            else state.billSchedules.push({ id: 'b_' + Date.now(), date: payDate, account, amount, paid: false, adjustedDiff: 0 });
+          }
         } else {
           state.balances[account] = (state.balances[account] || 0) - amount;
         }
@@ -1037,7 +1041,9 @@
       const b = state.billSchedules.find(x => x.id === billId);
       if (!b) return;
       activeReconBillId = billId;
-      document.getElementById('reconDesc').textContent = `${b.date} ${b.account} の引き落とし確認`;
+      document.getElementById('reconDesc').textContent = b.paid
+        ? `${b.date} ${b.account}（引落済）の差額調整`
+        : `${b.date} ${b.account} の確定（三井住友銀行から実績額を引きます）`;
       document.getElementById('reconExpected').textContent = yen(b.amount);
       document.getElementById('reconActualInput').value = b.amount;
       updateReconDiff(); openModal('reconModal');
@@ -1054,11 +1060,21 @@
       const b = state.billSchedules.find(x => x.id === activeReconBillId);
       if (!b) return;
       const actual = Number(document.getElementById('reconActualInput').value) || 0;
-      const diff = actual - b.amount;
-      state.balances['三井住友銀行'] = (state.balances['三井住友銀行'] || 0) - diff;
-      b.adjustedDiff = (b.adjustedDiff || 0) + diff;
-      b.amount = actual; b.paid = true;
-      closeModal('reconModal'); persistState(true);
+      if (!b.paid) {
+        // 初回確定：引き落とし予定額ではなく、実績額をここで初めて三井住友銀行から引く
+        state.balances['三井住友銀行'] = (state.balances['三井住友銀行'] || 0) - actual;
+        b.adjustedDiff = actual - b.amount;
+        b.amount = actual;
+        b.paid = true;
+      } else {
+        // 再調整：差額のみ銀行残高に反映
+        const diff = actual - b.amount;
+        state.balances['三井住友銀行'] = (state.balances['三井住友銀行'] || 0) - diff;
+        b.adjustedDiff = (b.adjustedDiff || 0) + diff;
+        b.amount = actual;
+      }
+      closeModal('reconModal');
+      persistState(true);
     }
     function exportJson() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
